@@ -1,9 +1,11 @@
-"""
-A Script that downloads the Steam video games dataset from hugging face
+"""Download the raw Steam games dataset from Hugging Face to data/raw/steam_games.parquet.
 
+Usage (from the repository root):
+
+    uv run python scripts/download_data.py
+    uv run python scripts/download_data.py --force-download
 """
 
-import json
 import shutil
 import urllib.request
 from pathlib import Path
@@ -49,8 +51,8 @@ def download_data(url: str, dest: Path, force: bool = False) -> Path:
     help="Directory to save the raw data in.",
 )
 @click.option("--force-download", is_flag=True, help="Download again even if the raw file exists.")
-
 def main(url, raw_dir, force_download):
+    """Download the raw Steam games dataset to --raw-dir."""
     download_data(url, raw_dir / RAW_FILENAME, force=force_download)
 
 
