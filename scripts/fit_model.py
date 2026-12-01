@@ -8,6 +8,7 @@ import altair as alt
 import click
 import numpy as np
 import pandas as pd
+import pointblank as pb
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyRegressor
 from sklearn.feature_extraction.text import CountVectorizer
@@ -18,9 +19,45 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 
+def validate_split(df, name, other):
+    """Check train.csv or test.csv before fitting. `other` is the other split."""
+    #   CITATION: Claude Code was used to guide through the writing of this method 
+    validation = (
+        pb.Validate(data=df, tbl_name=name, label=f"{name} before fitting")
+        .col_exists(columns=["appID", "name", "release_date", "price", "supported_languages",
+                             "categories", "genres", "n_languages", "total_reviews"])
+        .col_vals_not_null(columns=["appID", "release_date", "price", "supported_languages",
+                                    "categories", "genres", "n_languages", "total_reviews"])
+        .rows_distinct(columns_subset="appID")
+        .col_vals_ge(columns=["price", "n_languages", "total_reviews"], value=0)
+        .col_vals_regex(columns="release_date", pattern=r"^20(?:18|19|20|21|22)-\d{2}-\d{2}$")
+        .col_vals_regex(columns=["supported_languages", "categories", "genres"], pattern=r"^\[.*\]$")
+        .specially(expr=lambda d: bool(not d["appID"].isin(other["appID"]).any()),
+                   brief="No game is in both train and test")
+        .specially(expr=lambda d: bool(abs(d["price"].corr(d["n_languages"])) < 0.9),
+                   brief="Features are not highly correlated with each other")
+        .specially(expr=lambda d: [bool(abs(np.log1p(d["total_reviews"]).corr(d[c])) < 0.9)
+                                   for c in ["price", "n_languages"]],
+                   brief="No feature is suspiciously correlated with the target")
+        .interrogate()
+    )
+
+    # Stop with a list of the failed checks
+    failed = [
+        f"- Step {step.i}: {step.brief or step.autobrief} ({step.n_failed:,} failing)"
+        for step in validation.validation_info
+        if not step.all_passed
+    ]
+    if failed:
+        raise click.ClickException(f"{name} failed validation:\n" + "\n".join(failed))
+
+
 def fitModel(train_file, test_file, results_dir, seed):
     # Load cleaned data from resulted from cleaning script
     train = pd.read_csv(train_file)
+    test = pd.read_csv(test_file)
+    validate_split(train, "train.csv", test)
+    validate_split(test, "test.csv", train)
 
     #transform response variable to log1p
     X_train = train.drop(columns=["total_reviews"])
@@ -79,7 +116,6 @@ def fitModel(train_file, test_file, results_dir, seed):
     pipe.fit(X_train, y_train)
 
     # Read and transform test data in same way as training data was
-    test = pd.read_csv(test_file)
     X_test = test.drop(columns=["total_reviews"])
     y_test = np.log1p(test["total_reviews"])
     X_test["n_languages"] = X_test["n_languages"].clip(upper=10)

@@ -11,6 +11,8 @@ import urllib.request
 from pathlib import Path
 
 import click
+import pandas as pd
+import pointblank as pb
 
 # Pinned to a commit SHA from the dataset's "History" tab on Hugging Face
 # so every run downloads the same bytes. "main" changes whenever the author updates the data.
@@ -41,6 +43,34 @@ def download_data(url: str, dest: Path, force: bool = False) -> Path:
     tmp.replace(dest)
     return dest
 
+
+def validate_raw_data(path: Path) -> None:
+    """Check the downloaded parquet file before anything else uses it."""
+    #   CITATION: Claude Code was used to guide through the writing of this method 
+    try:
+        raw = pd.read_parquet(path)
+    except Exception as e:
+        raise click.ClickException(f"{path} is not a readable parquet file: {e}")
+
+    validation = (
+        pb.Validate(data=raw, tbl_name=path.name, label="Raw data after download")
+        .col_exists(columns=["appID", "name", "release_date", "price", "supported_languages",
+                             "categories", "genres", "positive", "negative"])
+        .col_vals_not_null(columns="appID")
+        .col_vals_ge(columns=["price", "positive", "negative"], value=0, na_pass=True)
+        .specially(expr=lambda d: len(d) > 0, brief="Data has at least one row")
+        .interrogate()
+    )
+
+    # Stop with a list of the failed checks
+    failed = [
+        f"- Step {step.i}: {step.brief or step.autobrief} ({step.n_failed:,} failing)"
+        for step in validation.validation_info
+        if not step.all_passed
+    ]
+    if failed:
+        raise click.ClickException(f"{path.name} failed validation:\n" + "\n".join(failed))
+
 @click.command()
 @click.option("--url", default=DATA_URL, show_default=True, help="URL of the raw data file.")
 @click.option(
@@ -53,7 +83,8 @@ def download_data(url: str, dest: Path, force: bool = False) -> Path:
 @click.option("--force-download", is_flag=True, help="Download again even if the raw file exists.")
 def main(url, raw_dir, force_download):
     """Download the raw Steam games dataset to --raw-dir."""
-    download_data(url, raw_dir / RAW_FILENAME, force=force_download)
+    dest = download_data(url, raw_dir / RAW_FILENAME, force=force_download)
+    validate_raw_data(dest)
 
 
 if __name__ == "__main__":
