@@ -1,0 +1,2 @@
+model,RMSE,MAE,R²
+Linear regression,1.829,1.417,0.34
