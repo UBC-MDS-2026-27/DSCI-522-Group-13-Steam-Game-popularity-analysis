@@ -1,16 +1,26 @@
 """
 A script that fits the models
 """
-import click
+
 from pathlib import Path
+
+import altair as alt
+import click
+import numpy as np
 import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.dummy import DummyRegressor
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
+from sklearn.model_selection import KFold, cross_validate
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
 
 def fitModel(train_file, test_file, results_dir, seed):
     # Load cleaned data from resulted from cleaning script
     train = pd.read_csv(train_file)
-    train.shape
-
-    import numpy as np
 
     #transform response variable to log1p
     X_train = train.drop(columns=["total_reviews"])
@@ -21,10 +31,6 @@ def fitModel(train_file, test_file, results_dir, seed):
     X_train["release_day"] = (pd.to_datetime(X_train["release_date"]) - pd.Timestamp("2018-01-01")).dt.days
 
     # Preprocessing
-    from sklearn.compose import ColumnTransformer
-    from sklearn.feature_extraction.text import CountVectorizer
-    from sklearn.preprocessing import StandardScaler
-
     list_encoder = CountVectorizer(
         token_pattern=r'"([^"]+)"', # This keeps multi word labels
         lowercase=False,
@@ -40,11 +46,6 @@ def fitModel(train_file, test_file, results_dir, seed):
     ])
 
     # Model and evaluation
-    from sklearn.dummy import DummyRegressor
-    from sklearn.linear_model import LinearRegression
-    from sklearn.model_selection import cross_validate
-    from sklearn.pipeline import make_pipeline
-
     pipe = make_pipeline(preprocessor, LinearRegression())
 
     models = {
@@ -58,20 +59,22 @@ def fitModel(train_file, test_file, results_dir, seed):
         "R²": "r2",
     }
 
+    # Shuffle the folds so --seed controls which games land in each fold
+    cv = KFold(n_splits=5, shuffle=True, random_state=seed)
+
     cv_results = {}
     for name, model in models.items():
-        scores = cross_validate(model, X_train, y_train, cv=5, scoring=scoring)
+        scores = cross_validate(model, X_train, y_train, cv=cv, scoring=scoring)
         cv_results[name] = {
             "RMSE": -scores["test_RMSE"].mean(),
             "MAE": -scores["test_MAE"].mean(),
             "R²": scores["test_R²"].mean(),
         }
 
-    cv_results = pd.DataFrame(cv_results).T.round(3)
+    # + 0.0 turns the baseline's rounded R² of -0.000 into 0.000
+    cv_results = pd.DataFrame(cv_results).T.round(3) + 0.0
 
     # Fit on the final test set
-
-    from sklearn.metrics import root_mean_squared_error, mean_absolute_error, r2_score
 
     pipe.fit(X_train, y_train)
 
@@ -90,22 +93,13 @@ def fitModel(train_file, test_file, results_dir, seed):
         "R²": [r2_score(y_test, y_pred)],
     }, index=["Linear regression"]).round(3)
 
-    # Numbers quoted in the text below
-    cv_base = cv_results.loc["Baseline (mean)"]
-    cv_lr = cv_results.loc["Linear regression"]
-    test_lr = test_results.loc["Linear regression"]
-    error_factor = np.exp(test_lr["MAE"])  # MAE on the log scale -> multiplicative error
+    cv_results.to_csv(results_dir / "cv_metrics.csv", index_label="model")
+    test_results.to_csv(results_dir / "test_metrics.csv", index_label="model")
 
-    # Make the results dataframe
-    pd.concat(
-        {"Cross-validation": cv_results, "Test set": test_results},
-        names=["Evaluated on", "Model"],
-    ) + 0.0  # turns the baseline's rounded R² of -0.000 into 0.000
+    makeResultsFigure(test, y_pred, results_dir)
+
 
 def makeResultsFigure(test, y_pred, results_dir):
-    #| code-fold: true
-    import altair as alt
-
     # > Citation Claude Opus 5.5 was used for this visualization
 
     # Group test games by their actual number of reviews.
@@ -131,13 +125,9 @@ def makeResultsFigure(test, y_pred, results_dir):
         predicted_high=("predicted", lambda p: p.quantile(0.75)),
     )
 
-    # TODO: make into downloaded visualization in /results
+    # The report quotes the lowest and highest groups from this table
+    group_summary.to_csv(results_dir / "prediction_accuracy_by_group.csv")
 
-    # Numbers quoted in the text below
-    lowest = group_summary.iloc[0]
-    highest = group_summary.iloc[-1]
-
-    #| code-fold: true
     alt.data_transformers.disable_max_rows()  # plot every test game (Altair's default limit is 5,000 rows)
 
     # One shared scale for every review axis, so the two panels line up.
@@ -200,6 +190,7 @@ def makeResultsFigure(test, y_pred, results_dir):
     fig_groups = (panel_a | panel_b).resolve_scale(y="shared")
 
     fig_groups.save(results_dir / "prediction_accuracy.png", scale_factor=2)
+
 
 @click.command()
 @click.option(
