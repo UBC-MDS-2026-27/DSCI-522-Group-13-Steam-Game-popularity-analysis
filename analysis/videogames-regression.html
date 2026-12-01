@@ -2445,7 +2445,7 @@ window.Quarto = {
 <section id="data" class="level2">
 <h2 class="anchored" data-anchor-id="data">Data</h2>
 <p>The code below downloads the Steam Games Dataset (FronkonGames, n.d.) from Hugging Face and saves an unmodified copy to <code>data/raw/</code>. The download is skipped if that file already exists. We then keep games released between 2018 and 2022, drop rows with missing review counts, duplicate games or unreadable release dates, and save the cleaned data to <code>data/processed/</code>. This leaves 46,859 games, which we split at random into a training set (80%) and a test set (20%) using seed 1234. The split happens before any exploratory analysis: only the training set is used for exploration and model building, and the test set is used once, at the end, to report final performance.</p>
-<div id="b1c9f405" class="cell" data-execution_count="1">
+<div id="9043324e" class="cell" data-execution_count="1">
 <details open class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sys</span>
@@ -2495,7 +2495,7 @@ released outside 2018-2022    77287
 Name: count, dtype: int64</code></pre>
 </div>
 </div>
-<div id="012a9588" class="cell" data-execution_count="2">
+<div id="472b8361" class="cell" data-execution_count="2">
 <details open class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>train <span class="op">=</span> pd.read_csv(processed_dir <span class="op">/</span> <span class="st">&quot;train.csv&quot;</span>)</span>
@@ -2664,7 +2664,7 @@ Figure 2: Median total reviews by the number of supported languages. The sample
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>pd.concat(</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    {<span class="st">&quot;Cross-validation&quot;</span>: cv_results, <span class="st">&quot;Test set&quot;</span>: test_results},</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    names<span class="op">=</span>[<span class="st">&quot;Evaluated on&quot;</span>, <span class="st">&quot;Model&quot;</span>],</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>) <span class="op">+</span> <span class="fl">0.0</span>  <span class="co"># turns the baseline&#39;s rounded R² of -0.000 into 0.000</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div id="tbl-performance" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="7">
 <figure class="quarto-float quarto-float-tbl figure">
