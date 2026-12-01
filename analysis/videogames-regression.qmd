@@ -94,15 +94,13 @@ We used five groups of features, all built from the training data:
 
 `appID` and `name` are identifiers and are not used as features.
 
-### Transformation
-
-### Preprocessing
-
 ## Model and evaluation
 
 We fit a linear regression, with the preprocessing and model combined in one pipeline. We compare it to a baseline that always predicts the mean.
 
 Both models are scored with 5-fold cross-validation on the training set. Because preprocessing is inside the pipeline, it is re-fit on each fold, so the validation data never influences it.
+
+The models are fit with `scripts/fit_model.py`, which shuffles the cross-validation folds using seed 1234 and saves the metrics and figure to `results/`.
 
 Our main metric is Root Mean Square Error (RMSE) on the `log1p` scale, which measures relative error so that a few very popular games do not dominate. We also report Mean Absolute Error (MAE) and R².
 
@@ -207,6 +205,23 @@ Games supporting more languages tend to have higher median review counts (@fig-l
 
 After cross-validation, we fit the linear regression on the full training set and scored it once on the test set.
 
+```{python}
+#| echo: false
+# Load the metrics and group summary written by scripts/fit_model.py
+results_dir = Path("../results")
+cv_results = pd.read_csv(results_dir / "cv_metrics.csv", index_col="model")
+test_results = pd.read_csv(results_dir / "test_metrics.csv", index_col="model")
+group_summary = pd.read_csv(results_dir / "prediction_accuracy_by_group.csv", index_col="group")
+test = pd.read_csv(processed_dir / "test.csv")
+
+# Numbers quoted in the text below
+cv_base = cv_results.loc["Baseline (mean)"]
+cv_lr = cv_results.loc["Linear regression"]
+test_lr = test_results.loc["Linear regression"]
+error_factor = np.exp(test_lr["MAE"])  # MAE on the log scale -> multiplicative error
+lowest = group_summary.iloc[0]
+highest = group_summary.iloc[-1]
+```
 
 ```{python}
 #| label: tbl-performance
@@ -231,13 +246,13 @@ Setting $d$ to the MAE gives $e^{\text{MAE}} \approx$ `{python} f"{error_factor:
 
 ## Prediction accuracy by game popularity
 
-### Visualization Code:
-
 
 ```{python}
 #| label: fig-prediction-accuracy
 #| fig-cap: "Predicted versus actual review counts for test-set games. (A) Every test game, with the dashed line marking perfect prediction and grey lines marking group boundaries. (B) Median actual and predicted review counts within each group of actual reviews; vertical bars show the middle 50% of predictions."
-fig_groups
+from IPython.display import Image
+
+Image(filename=str(results_dir / "prediction_accuracy.png"))
 ```
 
 @fig-prediction-accuracy compares predicted and actual review counts for the `{python} f"{len(test):,}"` test games in two ways. Panel A plots every game. If the model were perfect, every point would sit on the dashed line. The cloud is clearly flatter than the line, but it is hard to read beyond that. With this many games the points overlap heavily. Review counts are also whole numbers, so games with few reviews pile up in vertical stripes at 0, 1, 2 and so on. From panel A alone it is hard to tell where most games lie or what a typical prediction looks like at a given level of popularity.
