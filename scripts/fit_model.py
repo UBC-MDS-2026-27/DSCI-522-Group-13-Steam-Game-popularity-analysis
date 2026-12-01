@@ -34,17 +34,19 @@ def validate_split(df, name, other):
         .col_vals_regex(columns=["supported_languages", "categories", "genres"], pattern=r"^\[.*\]$")
         .specially(expr=lambda d: bool(not d["appID"].isin(other["appID"]).any()),
                    brief="No game is in both train and test")
-        .specially(expr=lambda d: bool(abs(d["price"].corr(d["n_languages"])) < 0.9),
-                   brief="Features are not highly correlated with each other")
-        .specially(expr=lambda d: [bool(abs(np.log1p(d["total_reviews"]).corr(d[c])) < 0.9)
+        # "not ... >= 0.9" so a NaN correlation (a constant column) passes instead of failing
+        .specially(expr=lambda d: bool(not abs(d["price"].corr(d["n_languages"])) >= 0.9),
+                   brief="price and n_languages are not highly correlated with each other")
+        .specially(expr=lambda d: [bool(not abs(np.log1p(d["total_reviews"]).corr(d[c])) >= 0.9)
                                    for c in ["price", "n_languages"]],
-                   brief="No feature is suspiciously correlated with the target")
+                   brief="price and n_languages are not suspiciously correlated with the target")
         .interrogate()
     )
 
     # Stop with a list of the failed checks
     failed = [
-        f"- Step {step.i}: {step.brief or step.autobrief} ({step.n_failed:,} failing)"
+        f"- Step {step.i}: {step.brief or step.autobrief} "
+        f"({'could not run' if step.n_failed is None else f'{step.n_failed:,} failing'})"
         for step in validation.validation_info
         if not step.all_passed
     ]

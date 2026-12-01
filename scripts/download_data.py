@@ -50,7 +50,10 @@ def validate_raw_data(path: Path) -> None:
     try:
         raw = pd.read_parquet(path)
     except Exception as e:
-        raise click.ClickException(f"{path} is not a readable parquet file: {e}")
+        raise click.ClickException(
+            f"{path} is not a readable parquet file: {e}\n"
+            "Run again with --force-download to replace it."
+        )
 
     validation = (
         pb.Validate(data=raw, tbl_name=path.name, label="Raw data after download")
@@ -64,12 +67,16 @@ def validate_raw_data(path: Path) -> None:
 
     # Stop with a list of the failed checks
     failed = [
-        f"- Step {step.i}: {step.brief or step.autobrief} ({step.n_failed:,} failing)"
+        f"- Step {step.i}: {step.brief or step.autobrief} "
+        f"({'could not run' if step.n_failed is None else f'{step.n_failed:,} failing'})"
         for step in validation.validation_info
         if not step.all_passed
     ]
     if failed:
-        raise click.ClickException(f"{path.name} failed validation:\n" + "\n".join(failed))
+        raise click.ClickException(
+            f"{path.name} failed validation:\n" + "\n".join(failed)
+            + "\nRun again with --force-download to replace it."
+        )
 
 @click.command()
 @click.option("--url", default=DATA_URL, show_default=True, help="URL of the raw data file.")
