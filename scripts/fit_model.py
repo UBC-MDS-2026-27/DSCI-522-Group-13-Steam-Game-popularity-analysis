@@ -2,10 +2,12 @@
 A script that fits the models
 """
 import click
+from pathlib import Path
+import pandas as pd
 
-def fitModel():
+def fitModel(train_file, test_file, results_dir, seed):
     # Load cleaned data from resulted from cleaning script
-    train = pd.read_csv(processed_dir / "train.csv")
+    train = pd.read_csv(train_file)
     train.shape
 
     import numpy as np
@@ -74,7 +76,7 @@ def fitModel():
     pipe.fit(X_train, y_train)
 
     # Read and transform test data in same way as training data was
-    test = pd.read_csv("../data/processed/test.csv")
+    test = pd.read_csv(test_file)
     X_test = test.drop(columns=["total_reviews"])
     y_test = np.log1p(test["total_reviews"])
     X_test["n_languages"] = X_test["n_languages"].clip(upper=10)
@@ -100,6 +102,7 @@ def fitModel():
         names=["Evaluated on", "Model"],
     ) + 0.0  # turns the baseline's rounded R² of -0.000 into 0.000
 
+def makeResultsFigure(test, y_pred, results_dir):
     #| code-fold: true
     import altair as alt
 
@@ -128,7 +131,6 @@ def fitModel():
         predicted_high=("predicted", lambda p: p.quantile(0.75)),
     )
 
-def makeAccuracyByGamePop():
     # TODO: make into downloaded visualization in /results
 
     # Numbers quoted in the text below
@@ -197,4 +199,42 @@ def makeAccuracyByGamePop():
 
     fig_groups = (panel_a | panel_b).resolve_scale(y="shared")
 
-    fig_groups
+    fig_groups.save(results_dir / "prediction_accuracy.png", scale_factor=2)
+
+@click.command()
+@click.option(
+    "--train-file",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=Path("data/processed/train.csv"),
+    show_default=True,
+    help="Training data CSV written by process_data.py.",
+)
+@click.option(
+    "--test-file",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=Path("data/processed/test.csv"),
+    show_default=True,
+    help="Test data CSV written by process_data.py.",
+)
+@click.option(
+    "--results-dir",
+    type=click.Path(file_okay=False, path_type=Path),
+    default=Path("results"),
+    show_default=True,
+    help="Directory to write metrics tables (.csv) and figures (.png) to.",
+)
+@click.option(
+    "--seed",
+    type=int,
+    default=1234,
+    show_default=True,
+    help="Random seed for the cross-validation folds.",
+)
+def main(train_file, test_file, results_dir, seed):
+    """Fit the baseline and linear regression, and save metrics and figures to --results-dir."""
+    results_dir.mkdir(parents=True, exist_ok=True)
+    fitModel(train_file, test_file, results_dir, seed)
+
+
+if __name__ == "__main__":
+    main()
