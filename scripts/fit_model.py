@@ -19,9 +19,11 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 
-def validate_split(df, name, other):
+def validate_split(df, name, other, check_target=False):
     """Check train.csv or test.csv before fitting. `other` is the other split."""
     #   CITATION: Claude Code was used to guide through the writing of this method 
+    # check_target looks at how features relate to total_reviews, so only use it on train.
+    # Running it on test would mean looking at the test target before evaluating.
     validation = (
         pb.Validate(data=df, tbl_name=name, label=f"{name} before fitting")
         .col_exists(columns=["appID", "name", "release_date", "price", "supported_languages",
@@ -37,11 +39,16 @@ def validate_split(df, name, other):
         # "not ... >= 0.9" so a NaN correlation (a constant column) passes instead of failing
         .specially(expr=lambda d: bool(not abs(d["price"].corr(d["n_languages"])) >= 0.9),
                    brief="price and n_languages are not highly correlated with each other")
-        .specially(expr=lambda d: [bool(not abs(np.log1p(d["total_reviews"]).corr(d[c])) >= 0.9)
-                                   for c in ["price", "n_languages"]],
-                   brief="price and n_languages are not suspiciously correlated with the target")
-        .interrogate()
     )
+    if check_target:
+        # Spearman catches any monotonic relationship, e.g. a copy of the raw review count.
+        # Pearson against log reviews missed that.
+        validation = validation.specially(
+            expr=lambda d: [bool(not abs(d["total_reviews"].corr(d[c], method="spearman")) >= 0.9)
+                            for c in ["price", "n_languages"]],
+            brief="price and n_languages are not suspiciously correlated with the target",
+        )
+    validation = validation.interrogate()
 
     # Stop with a list of the failed checks
     failed = [
@@ -54,11 +61,11 @@ def validate_split(df, name, other):
         raise click.ClickException(f"{name} failed validation:\n" + "\n".join(failed))
 
 
-def fitModel(train_file, test_file, results_dir, seed):
+def fit_model(train_file, test_file, results_dir, seed):
     # Load cleaned data from resulted from cleaning script
     train = pd.read_csv(train_file)
     test = pd.read_csv(test_file)
-    validate_split(train, "train.csv", test)
+    validate_split(train, "train.csv", test, check_target=True)
     validate_split(test, "test.csv", train)
 
     #transform response variable to log1p
@@ -134,10 +141,10 @@ def fitModel(train_file, test_file, results_dir, seed):
     cv_results.to_csv(results_dir / "cv_metrics.csv", index_label="model")
     test_results.to_csv(results_dir / "test_metrics.csv", index_label="model")
 
-    makeResultsFigure(test, y_pred, results_dir)
+    make_results_figure(test, y_pred, results_dir)
 
 
-def makeResultsFigure(test, y_pred, results_dir):
+def make_results_figure(test, y_pred, results_dir):
     # > Citation Claude Opus 5.5 was used for this visualization
 
     # Group test games by their actual number of reviews.
@@ -262,7 +269,7 @@ def makeResultsFigure(test, y_pred, results_dir):
 def main(train_file, test_file, results_dir, seed):
     """Fit the baseline and linear regression, and save metrics and figures to --results-dir."""
     results_dir.mkdir(parents=True, exist_ok=True)
-    fitModel(train_file, test_file, results_dir, seed)
+    fit_model(train_file, test_file, results_dir, seed)
 
 
 if __name__ == "__main__":
