@@ -229,7 +229,7 @@ highest = group_summary.iloc[-1]
 pd.concat(
     {"Cross-validation": cv_results, "Test set": test_results},
     names=["Evaluated on", "Model"],
-) + 0.0  # turns the baseline's rounded R² of -0.000 into 0.000
+)
 ```
 
 Linear regression beats the mean baseline on every metric (@tbl-performance). In cross-validation it lowers RMSE from `{python} f"{cv_base['RMSE']:.2f}"` to `{python} f"{cv_lr['RMSE']:.2f}"` and explains `{python} f"{cv_lr['R²']:.0%}"` of the variance in log reviews, while the baseline explains none. The improvements are there but the model only explains some of the variance. The features Price, number of languages, release day, genres and categories together account for about a third of the variation in how many reviews a game gets. This indicates that there are features out there that explain more of that variance that was not trained in the model. 
