@@ -7,7 +7,7 @@ services:
     # CHANGE THIS LINE once: your Docker Hub username / your GitHub repository's
     # name in lowercase, with the sha- tag your workflow pushed (not latest).
     # After that, the workflow updates the tag for you.
-    image: milanbert/dsci-522-group-13-steam-game-popularity-analysis:sha-2108da6
+    image: milanbert/dsci-522-group-13-steam-game-popularity-analysis:sha-7dd0db2
     ports:
       # 2222 on your computer, 22 (ssh) in the container
       - "2222:22"
