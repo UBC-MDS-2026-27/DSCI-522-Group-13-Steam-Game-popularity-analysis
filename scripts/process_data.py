@@ -1,4 +1,6 @@
-"""Download the Steam games dataset and produce the cleaned, split data (data contract v3).
+"""Clean the raw Steam games dataset and split it (data contract v3).
+
+Reads the raw parquet file written by scripts/download_data.py.
 
 Outputs (all in --processed-dir, default data/processed/):
     cleaned.csv      one row per game in the 2018-2022 cohort, contract columns only
@@ -8,27 +10,17 @@ Outputs (all in --processed-dir, default data/processed/):
 
 Usage (from the repository root):
 
+    uv run python scripts/download_data.py
     uv run python scripts/process_data.py
-    uv run python scripts/process_data.py --skip-download
+    uv run python scripts/process_data.py --raw-file data/raw/steam_games.parquet
 """
 
 import json
-import shutil
-import urllib.request
 from pathlib import Path
 
 import click
 import pandas as pd
 from sklearn.model_selection import train_test_split
-
-# Pinned to a commit SHA from the dataset's "History" tab on Hugging Face
-# so every run downloads the same bytes. "main" changes whenever the author updates the data.
-REVISION = "6c21457b9ebf0a6a7f5b91e11281d65d456ea30e"
-DATA_URL = (
-    "https://huggingface.co/datasets/FronkonGames/steam-games-dataset/"
-    f"resolve/{REVISION}/data/train-00000-of-00001.parquet"
-)
-RAW_FILENAME = "steam_games.parquet"
 
 # --- Data contract v3 constants -------------------------------------------------
 COHORT_START = pd.Timestamp("2018-01-01")
@@ -59,27 +51,6 @@ RAW_COLUMNS_NEEDED = [
     "positive",
     "negative",
 ]
-
-def download_data(url: str, dest: Path, force: bool = False) -> Path:
-    """Download `url` to `dest`, skipping the download if `dest` already exists.
-
-    Writes to a temporary `.part` file first, so an interrupted download
-    never leaves a half-written file that looks complete.
-    """
-    if dest.exists() and not force:
-        click.echo(
-            f"Found {dest}; skipping download (use --force-download to refresh)."
-        )
-        return dest
-
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dest.with_name(dest.name + ".part")
-    click.echo(f"Downloading {url}\n  -> {dest}")
-    with urllib.request.urlopen(url) as response, open(tmp, "wb") as out:
-        shutil.copyfileobj(response, out)
-    tmp.replace(dest)
-    return dest
-
 
 def to_list(value) -> list:
     """Return a list-column cell as a plain Python list ([] for missing values)."""
@@ -144,14 +115,11 @@ def clean_data(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 @click.command()
 @click.option(
-    "--url", default=DATA_URL, show_default=True, help="URL of the raw data file."
-)
-@click.option(
-    "--raw-dir",
-    type=click.Path(file_okay=False, path_type=Path),
-    default=Path("data/raw"),
+    "--raw-file",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=Path("data/raw/steam_games.parquet"),
     show_default=True,
-    help="Directory to save the raw data in.",
+    help="Raw parquet file written by download_data.py.",
 )
 @click.option(
     "--processed-dir",
@@ -161,31 +129,21 @@ def clean_data(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     help="Directory to write cleaned.csv, drop-ledger.csv, train.csv and test.csv to.",
 )
 @click.option(
-    "--force-download", is_flag=True, help="Download again even if the raw file exists."
-)
-@click.option(
-    "--skip-download", is_flag=True, help="Use the raw file already in --raw-dir."
-)
-@click.option(
     "--expected-cohort",
     type=int,
     default=EXPECTED_COHORT_SIZE,
     show_default=True,
     help="Stop if the cohort size differs from this (the data contract's number).",
 )
-def main(url, raw_dir, processed_dir, force_download, skip_download, expected_cohort):
-    """Download the Steam games data, clean it to data contract v3, and split it."""
-    raw_path = raw_dir / RAW_FILENAME
-    if skip_download:
-        if not raw_path.exists():
-            raise click.ClickException(
-                f"--skip-download was given but {raw_path} does not exist."
-            )
-    else:
-        download_data(url, raw_path, force=force_download)
+def main(raw_file, processed_dir, expected_cohort):
+    """Clean the raw Steam games data to data contract v3 and split it."""
+    if not raw_file.exists():
+        raise click.ClickException(
+            f"{raw_file} does not exist. Run scripts/download_data.py first."
+        )
 
-    raw = pd.read_parquet(raw_path)
-    click.echo(f"Read {len(raw):,} rows from {raw_path}")
+    raw = pd.read_parquet(raw_file)
+    click.echo(f"Read {len(raw):,} rows from {raw_file}")
 
     cleaned, ledger = clean_data(raw)
 
@@ -198,7 +156,7 @@ def main(url, raw_dir, processed_dir, force_download, skip_download, expected_co
     if len(cleaned) != expected_cohort:
         raise click.ClickException(
             f"Cohort has {len(cleaned):,} games but the data contract says "
-            f"{expected_cohort:,}. Check REVISION and the release_date parsing rule."
+            f"{expected_cohort:,}. Check REVISION in download_data.py and the release_date parsing rule."
         )
 
     train, test = train_test_split(cleaned, test_size=TEST_SIZE, random_state=SEED)

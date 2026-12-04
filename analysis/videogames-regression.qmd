@@ -41,17 +41,10 @@ from pathlib import Path
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-# Reuse the download and cleaning functions from scripts/process_data.py
+# Reuse the functions from scripts/download_data.py and scripts/process_data.py
 sys.path.append("../scripts")
-from process_data import (
-    DATA_URL,
-    EXPECTED_COHORT_SIZE,
-    RAW_FILENAME,
-    SEED,
-    TEST_SIZE,
-    clean_data,
-    download_data,
-)
+from download_data import DATA_URL, RAW_FILENAME, download_data
+from process_data import EXPECTED_COHORT_SIZE, SEED, TEST_SIZE, clean_data
 
 raw_dir = Path("../data/raw")
 processed_dir = Path("../data/processed")
