@@ -32,51 +32,21 @@ This study aims to evaluate the predictive value of selected game characteristic
 
 ## Data
 
-The code below downloads the Steam Games Dataset (FronkonGames, n.d.) from Hugging Face and saves an unmodified copy to `data/raw/`. The download is skipped if that file already exists. We then keep games released between 2018 and 2022, drop rows with missing review counts, duplicate games or unreadable release dates, and save the cleaned data to `data/processed/`. This leaves 46,859 games, which we split at random into a training set (80%) and a test set (20%) using seed 1234. The split happens before any exploratory analysis: only the training set is used for exploration and model building, and the test set is used once, at the end, to report final performance.
+The Steam Games Dataset (FronkonGames, n.d.) is downloaded from Hugging Face using `scripts/download_data.py` and saved to `data/raw/`.
+
+The data is cleaned, validated, and split using `scripts/process_data.py`. We retain games released between 2018 and 2022 and remove observations with missing review counts, duplicate game identifiers, or unparseable release dates.
+
+The cleaned dataset contains 46,859 games. An 80/20 train-test split is performed using seed 1234. Only the training dataset is used for exploratory data analysis and model development.
 
 ```{python}
-import sys
+#| echo: false
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
-from sklearn.model_selection import train_test_split
 
-# Reuse the functions from scripts/download_data.py and scripts/process_data.py
-sys.path.append("../scripts")
-from download_data import DATA_URL, RAW_FILENAME, download_data
-from process_data import EXPECTED_COHORT_SIZE, SEED, TEST_SIZE, clean_data
-
-raw_dir = Path("../data/raw")
+results_dir = Path("../results")
 processed_dir = Path("../data/processed")
-processed_dir.mkdir(parents=True, exist_ok=True)
-
-# 1. Download the raw data (skipped if it is already in data/raw/)
-raw_path = download_data(DATA_URL, raw_dir / RAW_FILENAME)
-raw = pd.read_parquet(raw_path)
-
-# 2. Clean it and record every dropped row with the reason
-cleaned, ledger = clean_data(raw)
-if len(cleaned) != EXPECTED_COHORT_SIZE:
-    raise ValueError(
-        f"Expected {EXPECTED_COHORT_SIZE:,} games after cleaning, got {len(cleaned):,}."
-    )
-
-# 3. Split before any exploration
-train_split, test_split = train_test_split(
-    cleaned, test_size=TEST_SIZE, random_state=SEED
-)
-
-cleaned.to_csv(processed_dir / "cleaned.csv", index=False)
-ledger.to_csv(processed_dir / "drop-ledger.csv", index=False)
-train_split.to_csv(processed_dir / "train.csv", index=False)
-test_split.to_csv(processed_dir / "test.csv", index=False)
-
-ledger["reason"].value_counts()
-```
-
-```{python}
-train = pd.read_csv(processed_dir / "train.csv")
-train.shape
 ```
 
 ## Target variable
@@ -119,27 +89,7 @@ are presented in @tbl-training-summary.
 #| label: tbl-training-summary
 #| tbl-cap: "Descriptive statistics of the training dataset"
 #| echo: false
-summary = train[["price", "n_languages", "total_reviews"]].describe().T
-summary = summary.rename(
-    index={
-        "price": "Price (USD)",
-        "n_languages": "Supported languages (count)",
-        "total_reviews": "Total reviews (count)",
-    },
-    columns={
-        "count": "N",
-        "mean": "Mean",
-        "std": "SD",
-        "min": "Min",
-        "25%": "Q1",
-        "50%": "Median",
-        "75%": "Q3",
-        "max": "Max",
-    },
-)
-summary["N"] = summary["N"].astype(int)
-summary.index.name = "Variable"
-summary.round(2)
+pd.read_csv(results_dir / "training_summary.csv")
 ```
 
 The mean number of reviews (1,158.54) is substantially
@@ -152,52 +102,13 @@ The exploratory data analysis was conducted using only the training dataset to a
 
 ### Distribution of Total Reviews
 
-```{python}
-#| label: fig-review-distribution
-#| fig-cap: "Distribution of log-transformed total reviews among Steam games in the training dataset. The log(1 + total reviews) transformation accounts for games with zero reviews and reduces the influence of extreme values."
-#| echo: false
-import matplotlib.pyplot as plt
-import numpy as np
-
-fig, ax = plt.subplots(figsize=(8, 5))
-ax.hist(np.log1p(train["total_reviews"]), bins=60, edgecolor="white", linewidth=0.5)
-ax.set_xlabel("log(1 + total reviews)")
-ax.set_ylabel("Number of games")
-plt.show()
-```
+![Distribution of log-transformed total reviews among Steam games in the training dataset.](../results/review_distribution.png){#fig-review-distribution}
 
 The distribution of total reviews is highly right-skewed (@fig-review-distribution). Most games receive relatively few reviews, while a small number of games receive substantially more. Applying the log transformation makes the distribution easier to visualize while retaining games with zero reviews.
 
 ### Supported Languages and Review Counts
 
-```{python}
-#| label: fig-language-reviews
-#| fig-cap: "Median total reviews by the number of supported languages. The sample size of each group is displayed above the corresponding bar."
-#| echo: false
-language_group = pd.cut(
-    train["n_languages"],
-    bins=[-1, 0, 1, 3, 10, np.inf],
-    labels=["0", "1", "2–3", "4–10", "11+"],
-)
-by_language = train.groupby(language_group, observed=False)["total_reviews"].agg(
-    ["median", "size"]
-)
-
-fig, ax = plt.subplots(figsize=(8, 5))
-bars = ax.bar(by_language.index.astype(str), by_language["median"])
-for bar, n in zip(bars, by_language["size"]):
-    ax.annotate(
-        f"n={n:,}",
-        (bar.get_x() + bar.get_width() / 2, bar.get_height()),
-        xytext=(0, 5),
-        textcoords="offset points",
-        ha="center",
-    )
-ax.set_xlabel("Number of supported languages")
-ax.set_ylabel("Median total reviews per game")
-ax.set_ylim(0, by_language["median"].max() * 1.25)
-plt.show()
-```
+![Median total reviews by the number of supported languages. The sample size of each group is displayed above the corresponding bar.](../results/language_reviews.png){#fig-language-reviews}
 
 Games supporting more languages tend to have higher median review counts (@fig-language-reviews). This suggests a positive association between language availability and review volume. However, this relationship is descriptive and does not establish causality.
 
@@ -247,13 +158,7 @@ Setting $d$ to the MAE gives $e^{\text{MAE}} \approx$ `{python} f"{error_factor:
 ## Prediction accuracy by game popularity
 
 
-```{python}
-#| label: fig-prediction-accuracy
-#| fig-cap: "Predicted versus actual review counts for test-set games. (A) Every test game, with the dashed line marking perfect prediction and grey lines marking group boundaries. (B) Median actual and predicted review counts within each group of actual reviews; vertical bars show the middle 50% of predictions."
-from IPython.display import Image
-
-Image(filename=str(results_dir / "prediction_accuracy.png"))
-```
+![Predicted versus actual review counts for test-set games. Panel A shows individual games and Panel B shows grouped medians and the middle 50% of predictions.](../results/prediction_accuracy.png){#fig-prediction-accuracy}
 
 @fig-prediction-accuracy compares predicted and actual review counts for the `{python} f"{len(test):,}"` test games in two ways. Panel A plots every game. If the model were perfect, every point would sit on the dashed line. The cloud is clearly flatter than the line, but it is hard to read beyond that. With this many games the points overlap heavily. Review counts are also whole numbers, so games with few reviews pile up in vertical stripes at 0, 1, 2 and so on. From panel A alone it is hard to tell where most games lie or what a typical prediction looks like at a given level of popularity.
 
