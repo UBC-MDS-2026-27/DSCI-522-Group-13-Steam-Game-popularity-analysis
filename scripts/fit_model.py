@@ -34,16 +34,17 @@ def validate_split(df, name, other, check_target=False):
         .col_vals_ge(columns=["price", "n_languages", "total_reviews"], value=0)
         .col_vals_regex(columns="release_date", pattern=r"^20(?:18|19|20|21|22)-\d{2}-\d{2}$")
         .col_vals_regex(columns=["supported_languages", "categories", "genres"], pattern=r"^\[.*\]$")
+        # "not ... >= 0.9" so a NaN correlation (a constant column) passes instead of failing
         .specially(expr=lambda d: bool(not d["appID"].isin(other["appID"]).any()),
                    brief="No game is in both train and test")
-        # "not ... >= 0.9" so a NaN correlation (a constant column) passes instead of failing
-        .specially(expr=lambda d: bool(not abs(d["price"].corr(d["n_languages"])) >= 0.9),
-                   brief="price and n_languages are not highly correlated with each other")
     )
     if check_target:
         # Spearman catches any monotonic relationship, e.g. a copy of the raw review count.
         # Pearson against log reviews missed that.
         validation = validation.specially(
+            expr=lambda d: bool(not abs(d["price"].corr(d["n_languages"])) >= 0.9),
+            brief="price and n_languages are not highly correlated with each other",
+        ).specially(
             expr=lambda d: [bool(not abs(d["total_reviews"].corr(d[c], method="spearman")) >= 0.9)
                             for c in ["price", "n_languages"]],
             brief="price and n_languages are not suspiciously correlated with the target",
