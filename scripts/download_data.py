@@ -21,7 +21,7 @@ DATA_URL = (
     "https://huggingface.co/datasets/FronkonGames/steam-games-dataset/"
     f"resolve/{REVISION}/data/train-00000-of-00001.parquet"
 )
-RAW_FILENAME = "steam_games.parquet"
+
 
 def download_data(url: str, dest: Path, force: bool = False) -> Path:
     """Download `url` to `dest`, skipping the download if `dest` already exists.
@@ -46,7 +46,7 @@ def download_data(url: str, dest: Path, force: bool = False) -> Path:
 
 def validate_raw_data(path: Path) -> None:
     """Check the downloaded parquet file before anything else uses it."""
-    #   CITATION: Claude Code was used to guide through the writing of this method 
+    #   CITATION: Claude Code was used to guide through the writing of this method
     try:
         raw = pd.read_parquet(path)
     except Exception as e:
@@ -57,8 +57,19 @@ def validate_raw_data(path: Path) -> None:
 
     validation = (
         pb.Validate(data=raw, tbl_name=path.name, label="Raw data after download")
-        .col_exists(columns=["appID", "name", "release_date", "price", "supported_languages",
-                             "categories", "genres", "positive", "negative"])
+        .col_exists(
+            columns=[
+                "appID",
+                "name",
+                "release_date",
+                "price",
+                "supported_languages",
+                "categories",
+                "genres",
+                "positive",
+                "negative",
+            ]
+        )
         .col_vals_not_null(columns="appID")
         .col_vals_ge(columns=["price", "positive", "negative"], value=0, na_pass=True)
         .specially(expr=lambda d: len(d) > 0, brief="Data has at least one row")
@@ -74,23 +85,29 @@ def validate_raw_data(path: Path) -> None:
     ]
     if failed:
         raise click.ClickException(
-            f"{path.name} failed validation:\n" + "\n".join(failed)
+            f"{path.name} failed validation:\n"
+            + "\n".join(failed)
             + "\nRun again with --force-download to replace it."
         )
 
+
 @click.command()
-@click.option("--url", default=DATA_URL, show_default=True, help="URL of the raw data file.")
 @click.option(
-    "--raw-dir",
-    type=click.Path(file_okay=False, path_type=Path),
-    default=Path("data/raw"),
-    show_default=True,
-    help="Directory to save the raw data in.",
+    "--url", default=DATA_URL, show_default=True, help="URL of the raw data file."
 )
-@click.option("--force-download", is_flag=True, help="Download again even if the raw file exists.")
-def main(url, raw_dir, force_download):
-    """Download the raw Steam games dataset to --raw-dir."""
-    dest = download_data(url, raw_dir / RAW_FILENAME, force=force_download)
+@click.option(
+    "--raw-file",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=Path("data/raw/steam_games.parquet"),
+    show_default=True,
+    help="Path to save the raw parquet file to.",
+)
+@click.option(
+    "--force-download", is_flag=True, help="Download again even if the raw file exists."
+)
+def main(url, raw_file, force_download):
+    """Download the raw Steam games dataset to --raw-file."""
+    dest = download_data(url, raw_file, force=force_download)
     validate_raw_data(dest)
 
 

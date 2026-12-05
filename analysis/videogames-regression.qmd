@@ -123,7 +123,7 @@ results_dir = Path("../results")
 cv_results = pd.read_csv(results_dir / "cv_metrics.csv", index_col="model")
 test_results = pd.read_csv(results_dir / "test_metrics.csv", index_col="model")
 group_summary = pd.read_csv(results_dir / "prediction_accuracy_by_group.csv", index_col="group")
-test = pd.read_csv(processed_dir / "test.csv")
+test = pd.read_csv(processed_dir / "steam_games_test.csv")
 
 # Numbers quoted in the text below
 cv_base = cv_results.loc["Baseline (mean)"]

@@ -1,4 +1,7 @@
-"""Generate exploratory figures and summary statistics from training data."""
+"""Generate exploratory figures and summary statistics from training data.
+
+Usage: uv run python scripts/eda.py --train-file data/processed/steam_games_train.csv --results-dir results
+"""
 
 from pathlib import Path
 
@@ -12,7 +15,7 @@ import pandas as pd
 @click.option(
     "--train-file",
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    default=Path("data/processed/train.csv"),
+    default=Path("data/processed/steam_games_train.csv"),
     show_default=True,
     help="Path to the training dataset produced by process_data.py.",
 )
