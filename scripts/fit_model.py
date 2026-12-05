@@ -1,5 +1,7 @@
 """
 A script that fits the models
+
+Usage: uv run python scripts/fit_model.py --train-file data/processed/steam_games_train.csv --test-file data/processed/steam_games_test.csv --results-dir results
 """
 
 from pathlib import Path
@@ -191,11 +193,12 @@ def validate_split(df, name, other, check_target=False):
 
 
 def fit_model(train_file, test_file, results_dir, seed):
+    """Validate the splits, cross-validate and test the models, and save the results."""
     # Load cleaned data from resulted from cleaning script
     train = pd.read_csv(train_file)
     test = pd.read_csv(test_file)
-    validate_split(train, "train.csv", test, check_target=True)
-    validate_split(test, "test.csv", train)
+    validate_split(train, train_file.name, test, check_target=True)
+    validate_split(test, test_file.name, train)
 
     # transform response variable to log1p
     X_train = train.drop(columns=["total_reviews"])
@@ -283,6 +286,7 @@ def fit_model(train_file, test_file, results_dir, seed):
 
 
 def make_results_figure(test, y_pred, results_dir):
+    """Save the predicted-vs-actual figure and its grouped summary table."""
     # > Citation Claude Opus 5.5 was used for this visualization
 
     # Group test games by their actual number of reviews.
@@ -422,14 +426,14 @@ def make_results_figure(test, y_pred, results_dir):
 @click.option(
     "--train-file",
     type=click.Path(dir_okay=False, path_type=Path),
-    default=Path("data/processed/train.csv"),
+    default=Path("data/processed/steam_games_train.csv"),
     show_default=True,
     help="Training data CSV written by process_data.py.",
 )
 @click.option(
     "--test-file",
     type=click.Path(dir_okay=False, path_type=Path),
-    default=Path("data/processed/test.csv"),
+    default=Path("data/processed/steam_games_test.csv"),
     show_default=True,
     help="Test data CSV written by process_data.py.",
 )

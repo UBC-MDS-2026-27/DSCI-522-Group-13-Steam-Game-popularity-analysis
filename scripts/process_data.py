@@ -3,10 +3,10 @@
 Reads the raw parquet file written by scripts/download_data.py.
 
 Outputs (all in --processed-dir, default data/processed/):
-    cleaned.csv      one row per game in the 2018-2022 cohort, contract columns only
-    drop-ledger.csv  every dropped row with the reason it was dropped
-    train.csv        80% of cleaned.csv (seed 1234)
-    test.csv         20% of cleaned.csv (seed 1234)
+    steam_games_cleaned.csv      one row per game in the 2018-2022 cohort, contract columns only
+    steam_games_drop_ledger.csv  every dropped row with the reason it was dropped
+    steam_games_train.csv        80% of steam_games_cleaned.csv (seed 1234)
+    steam_games_test.csv         20% of steam_games_cleaned.csv (seed 1234)
 
 Usage (from the repository root):
 
@@ -51,6 +51,7 @@ RAW_COLUMNS_NEEDED = [
     "positive",
     "negative",
 ]
+
 
 def to_list(value) -> list:
     """Return a list-column cell as a plain Python list ([] for missing values)."""
@@ -126,7 +127,7 @@ def clean_data(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     type=click.Path(file_okay=False, path_type=Path),
     default=Path("data/processed"),
     show_default=True,
-    help="Directory to write cleaned.csv, drop-ledger.csv, train.csv and test.csv to.",
+    help="Directory to write the cleaned, drop ledger, train and test CSVs to.",
 )
 @click.option(
     "--expected-cohort",
@@ -162,12 +163,13 @@ def main(raw_file, processed_dir, expected_cohort):
     train, test = train_test_split(cleaned, test_size=TEST_SIZE, random_state=SEED)
 
     processed_dir.mkdir(parents=True, exist_ok=True)
-    cleaned.to_csv(processed_dir / "cleaned.csv", index=False)
-    ledger.to_csv(processed_dir / "drop-ledger.csv", index=False)
-    train.to_csv(processed_dir / "train.csv", index=False)
-    test.to_csv(processed_dir / "test.csv", index=False)
+    cleaned.to_csv(processed_dir / "steam_games_cleaned.csv", index=False)
+    ledger.to_csv(processed_dir / "steam_games_drop_ledger.csv", index=False)
+    train.to_csv(processed_dir / "steam_games_train.csv", index=False)
+    test.to_csv(processed_dir / "steam_games_test.csv", index=False)
     click.echo(
-        f"Wrote cleaned.csv, drop-ledger.csv, train.csv ({len(train):,}) and test.csv ({len(test):,}) to {processed_dir}"
+        f"Wrote steam_games_cleaned.csv, steam_games_drop_ledger.csv, "
+        f"steam_games_train.csv ({len(train):,}) and steam_games_test.csv ({len(test):,}) to {processed_dir}"
     )
 
 
