@@ -9,6 +9,7 @@ import click
 import numpy as np
 import pandas as pd
 import pointblank as pb
+import json
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyRegressor
 from sklearn.feature_extraction.text import CountVectorizer
@@ -18,36 +19,163 @@ from sklearn.model_selection import KFold, cross_validate
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+KNOWN_GENRES = {
+    "360 Video",
+    "Accounting",
+    "Action",
+    "Adventure",
+    "Animation & Modeling",
+    "Audio Production",
+    "Casual",
+    "Design & Illustration",
+    "Documentary",
+    "Early Access",
+    "Education",
+    "Episodic",
+    "Free To Play",
+    "Game Development",
+    "Gore",
+    "Indie",
+    "Massively Multiplayer",
+    "Movie",
+    "Nudity",
+    "Photo Editing",
+    "RPG",
+    "Racing",
+    "Sexual Content",
+    "Short",
+    "Simulation",
+    "Software Training",
+    "Sports",
+    "Strategy",
+    "Tutorial",
+    "Utilities",
+    "Video Production",
+    "Violent",
+    "Web Publishing",
+}  # list of known genres from the training dataset.
+
+
+def safe(check):
+    """Wrap a custom check so an error inside it counts as a failed check.
+
+    pointblank's specially() doesn't catch errors, so without this a missing
+    column or a text column would crash the script with a traceback instead
+    of listing the failed check.
+    """
+
+    def run(d):
+        try:
+            return check(d)
+        except Exception:
+            return [False]
+
+    return run
+
 
 def validate_split(df, name, other, check_target=False):
     """Check train.csv or test.csv before fitting. `other` is the other split."""
-    #   CITATION: Claude Code was used to guide through the writing of this method 
+    #   CITATION: Claude Code was used to guide through the writing of this method
     # check_target looks at how features relate to total_reviews, so only use it on train.
     # Running it on test would mean looking at the test target before evaluating.
     validation = (
         pb.Validate(data=df, tbl_name=name, label=f"{name} before fitting")
-        .col_exists(columns=["appID", "name", "release_date", "price", "supported_languages",
-                             "categories", "genres", "n_languages", "total_reviews"])
-        .col_vals_not_null(columns=["appID", "release_date", "price", "supported_languages",
-                                    "categories", "genres", "n_languages", "total_reviews"])
+        .col_exists(
+            columns=[
+                "appID",
+                "name",
+                "release_date",
+                "price",
+                "supported_languages",
+                "categories",
+                "genres",
+                "n_languages",
+                "total_reviews",
+            ]
+        )
+        .col_vals_not_null(
+            columns=[
+                "appID",
+                "release_date",
+                "price",
+                "supported_languages",
+                "categories",
+                "genres",
+                "n_languages",
+                "total_reviews",
+            ]
+        )
         .rows_distinct(columns_subset="appID")
         .col_vals_ge(columns=["price", "n_languages", "total_reviews"], value=0)
-        .col_vals_regex(columns="release_date", pattern=r"^20(?:18|19|20|21|22)-\d{2}-\d{2}$")
-        .col_vals_regex(columns=["supported_languages", "categories", "genres"], pattern=r"^\[.*\]$")
+        .col_vals_regex(
+            columns="release_date", pattern=r"^20(?:18|19|20|21|22)-\d{2}-\d{2}$"
+        )
+        .col_vals_regex(
+            columns=["supported_languages", "categories", "genres"], pattern=r"^\[.*\]$"
+        )
         # "not ... >= 0.9" so a NaN correlation (a constant column) passes instead of failing
-        .specially(expr=lambda d: bool(not d["appID"].isin(other["appID"]).any()),
-                   brief="No game is in both train and test")
+        .specially(
+            expr=safe(lambda d: bool(not d["appID"].isin(other["appID"]).any())),
+            brief="No game is in both train and test",
+        )
+        .specially(
+            expr=safe(
+                lambda d: [
+                    pd.api.types.is_numeric_dtype(d[c])
+                    for c in ["appID", "price", "n_languages", "total_reviews"]
+                ]
+            ),
+            brief="Numeric columns have numeric types",
+        )
+        .specially(
+            expr=safe(lambda d: [bool(not d.isna().all(axis=1).any())]),
+            brief="No fully empty rows",
+        )
+        .col_vals_le(columns="price", value=1200, brief="price is at most 1200")
+        .specially(
+            expr=safe(
+                lambda d: [
+                    set(json.loads(g)) <= KNOWN_GENRES for g in d["genres"].dropna()
+                ]
+            ),
+            brief="Genres are known levels",
+        )
     )
     if check_target:
         # Spearman catches any monotonic relationship, e.g. a copy of the raw review count.
         # Pearson against log reviews missed that.
-        validation = validation.specially(
-            expr=lambda d: bool(not abs(d["price"].corr(d["n_languages"])) >= 0.9),
-            brief="price and n_languages are not highly correlated with each other",
-        ).specially(
-            expr=lambda d: [bool(not abs(d["total_reviews"].corr(d[c], method="spearman")) >= 0.9)
-                            for c in ["price", "n_languages"]],
-            brief="price and n_languages are not suspiciously correlated with the target",
+        validation = (
+            validation.specially(
+                expr=safe(
+                    lambda d: bool(not abs(d["price"].corr(d["n_languages"])) >= 0.9)
+                ),
+                brief="price and n_languages are not highly correlated with each other",
+            )
+            .specially(
+                expr=safe(
+                    lambda d: [
+                        bool(
+                            not abs(d["total_reviews"].corr(d[c], method="spearman"))
+                            >= 0.9
+                        )
+                        for c in ["price", "n_languages"]
+                    ]
+                ),
+                brief="price and n_languages are not suspiciously correlated with the target",
+            )
+            .specially(
+                # Training data: 16.7% of games have 0 reviews, median 14.
+                # The limits leave room for normal changes but catch a broken target.
+                expr=safe(
+                    lambda d: [
+                        bool(
+                            (d["total_reviews"] == 0).mean() < 0.5
+                            and 5 <= d["total_reviews"].median() <= 50
+                        )
+                    ]
+                ),
+                brief="total_reviews distribution looks as expected",
+            )
         )
     validation = validation.interrogate()
 
@@ -69,28 +197,32 @@ def fit_model(train_file, test_file, results_dir, seed):
     validate_split(train, "train.csv", test, check_target=True)
     validate_split(test, "test.csv", train)
 
-    #transform response variable to log1p
+    # transform response variable to log1p
     X_train = train.drop(columns=["total_reviews"])
     y_train = np.log1p(train["total_reviews"])
 
     # Transform the data to fit contract. Clip number of languages to a max of 10, and calculate release day.
     X_train["n_languages"] = X_train["n_languages"].clip(upper=10)
-    X_train["release_day"] = (pd.to_datetime(X_train["release_date"]) - pd.Timestamp("2018-01-01")).dt.days
+    X_train["release_day"] = (
+        pd.to_datetime(X_train["release_date"]) - pd.Timestamp("2018-01-01")
+    ).dt.days
 
     # Preprocessing
     list_encoder = CountVectorizer(
-        token_pattern=r'"([^"]+)"', # This keeps multi word labels
+        token_pattern=r'"([^"]+)"',  # This keeps multi word labels
         lowercase=False,
         binary=True,
         min_df=0.01,
         stop_words=["Steam Trading Cards"],
     )
 
-    preprocessor = ColumnTransformer([
-        ("numeric", StandardScaler(), ["price", "n_languages", "release_day"]),
-        ("genre", list_encoder, "genres"),
-        ("category", list_encoder, "categories"),
-    ])
+    preprocessor = ColumnTransformer(
+        [
+            ("numeric", StandardScaler(), ["price", "n_languages", "release_day"]),
+            ("genre", list_encoder, "genres"),
+            ("category", list_encoder, "categories"),
+        ]
+    )
 
     # Model and evaluation
     pipe = make_pipeline(preprocessor, LinearRegression())
@@ -129,15 +261,20 @@ def fit_model(train_file, test_file, results_dir, seed):
     X_test = test.drop(columns=["total_reviews"])
     y_test = np.log1p(test["total_reviews"])
     X_test["n_languages"] = X_test["n_languages"].clip(upper=10)
-    X_test["release_day"] = (pd.to_datetime(X_test["release_date"]) - pd.Timestamp("2018-01-01")).dt.days
+    X_test["release_day"] = (
+        pd.to_datetime(X_test["release_date"]) - pd.Timestamp("2018-01-01")
+    ).dt.days
 
     y_pred = pipe.predict(X_test)
 
-    test_results = pd.DataFrame({
-        "RMSE": [root_mean_squared_error(y_test, y_pred)],
-        "MAE": [mean_absolute_error(y_test, y_pred)],
-        "R²": [r2_score(y_test, y_pred)],
-    }, index=["Linear regression"]).round(3)
+    test_results = pd.DataFrame(
+        {
+            "RMSE": [root_mean_squared_error(y_test, y_pred)],
+            "MAE": [mean_absolute_error(y_test, y_pred)],
+            "R²": [r2_score(y_test, y_pred)],
+        },
+        index=["Linear regression"],
+    ).round(3)
 
     cv_results.to_csv(results_dir / "cv_metrics.csv", index_label="model")
     test_results.to_csv(results_dir / "test_metrics.csv", index_label="model")
@@ -154,14 +291,26 @@ def make_results_figure(test, y_pred, results_dir):
     review_group = pd.cut(
         test["total_reviews"],
         bins=edges,
-        labels=["0", "1–3", "4–10", "11–30", "31–100", "101–300", "301–1,000", "1,001–3,000", "3,001+"],
+        labels=[
+            "0",
+            "1–3",
+            "4–10",
+            "11–30",
+            "31–100",
+            "101–300",
+            "301–1,000",
+            "1,001–3,000",
+            "3,001+",
+        ],
     )
 
-    predictions = pd.DataFrame({
-        "group": review_group,
-        "actual": test["total_reviews"],
-        "predicted": np.expm1(y_pred),  # back to review counts
-    })
+    predictions = pd.DataFrame(
+        {
+            "group": review_group,
+            "actual": test["total_reviews"],
+            "predicted": np.expm1(y_pred),  # back to review counts
+        }
+    )
 
     group_summary = predictions.groupby("group", observed=True).agg(
         games=("actual", "size"),
@@ -180,25 +329,33 @@ def make_results_figure(test, y_pred, results_dir):
     # symlog's default ticks bunch at the top, so place them at powers of ten.
     max_reviews = predictions[["actual", "predicted"]].max().max()
     scale = alt.Scale(type="symlog", domain=[0, max_reviews])
-    axis = alt.Axis(values=[0, 1, 10, 100, 1_000, 10_000, 100_000, 1_000_000],
-                    labelExpr="format(datum.value, ',')")
+    axis = alt.Axis(
+        values=[0, 1, 10, 100, 1_000, 10_000, 100_000, 1_000_000],
+        labelExpr="format(datum.value, ',')",
+    )
 
     # (A) Every game, with the perfect-prediction line and the group boundaries
-    scatter = alt.Chart(predictions[["actual", "predicted"]]).mark_circle(
-        size=8, opacity=0.15, color="#1f77b4"
-    ).encode(
-        x=alt.X("actual", scale=scale, axis=axis, title="Actual reviews"),
-        y=alt.Y("predicted", scale=scale, axis=axis, title="Predicted reviews"),
+    scatter = (
+        alt.Chart(predictions[["actual", "predicted"]])
+        .mark_circle(size=8, opacity=0.15, color="#1f77b4")
+        .encode(
+            x=alt.X("actual", scale=scale, axis=axis, title="Actual reviews"),
+            y=alt.Y("predicted", scale=scale, axis=axis, title="Predicted reviews"),
+        )
     )
-    perfect = alt.Chart(pd.DataFrame({"reviews": [0, max_reviews]})).mark_line(
-        color="black", strokeDash=[4, 4]
-    ).encode(
-        x=alt.X("reviews", scale=scale),
-        y=alt.Y("reviews", scale=scale),
+    perfect = (
+        alt.Chart(pd.DataFrame({"reviews": [0, max_reviews]}))
+        .mark_line(color="black", strokeDash=[4, 4])
+        .encode(
+            x=alt.X("reviews", scale=scale),
+            y=alt.Y("reviews", scale=scale),
+        )
     )
-    boundaries = alt.Chart(pd.DataFrame({"edge": [e + 0.5 for e in edges[1:-1]]})).mark_rule(
-        color="grey", opacity=0.4
-    ).encode(x=alt.X("edge", scale=scale))
+    boundaries = (
+        alt.Chart(pd.DataFrame({"edge": [e + 0.5 for e in edges[1:-1]]}))
+        .mark_rule(color="grey", opacity=0.4)
+        .encode(x=alt.X("edge", scale=scale))
+    )
 
     panel_a = (boundaries + scatter + perfect).properties(
         width=300, height=300, title="A. Every test game"
@@ -208,30 +365,53 @@ def make_results_figure(test, y_pred, results_dir):
     summary = group_summary.reset_index()
     summary["group"] = summary["group"].astype(str)
     medians = summary.melt(
-        id_vars=["group", "games"], value_vars=["actual", "predicted"],
-        var_name="type", value_name="reviews",
+        id_vars=["group", "games"],
+        value_vars=["actual", "predicted"],
+        var_name="type",
+        value_name="reviews",
     )
     medians["type"] = medians["type"].str.capitalize()
 
-    x_group = alt.X("group", sort=None, title="Actual reviews (grouped)", axis=alt.Axis(labelAngle=-45))
-    spread = alt.Chart(summary).mark_rule(strokeWidth=3, opacity=0.4, color="#1f77b4").encode(
-        x=x_group,
-        y=alt.Y("predicted_low", scale=scale, axis=axis, title="Number of reviews"),
-        y2="predicted_high",
+    x_group = alt.X(
+        "group",
+        sort=None,
+        title="Actual reviews (grouped)",
+        axis=alt.Axis(labelAngle=-45),
     )
-    dots = alt.Chart(medians).mark_point(filled=True, size=60, opacity=1).encode(
-        x=x_group,
-        y=alt.Y("reviews", scale=scale, axis=axis),
-        color=alt.Color("type", title=None,
-                        scale=alt.Scale(domain=["Actual", "Predicted"], range=["black", "#1f77b4"])),
-        tooltip=[
-            "group", "type",
-            alt.Tooltip("reviews", format=",.0f", title="Median reviews"),
-            alt.Tooltip("games", format=",", title="Games in group"),
-        ],
+    spread = (
+        alt.Chart(summary)
+        .mark_rule(strokeWidth=3, opacity=0.4, color="#1f77b4")
+        .encode(
+            x=x_group,
+            y=alt.Y("predicted_low", scale=scale, axis=axis, title="Number of reviews"),
+            y2="predicted_high",
+        )
+    )
+    dots = (
+        alt.Chart(medians)
+        .mark_point(filled=True, size=60, opacity=1)
+        .encode(
+            x=x_group,
+            y=alt.Y("reviews", scale=scale, axis=axis),
+            color=alt.Color(
+                "type",
+                title=None,
+                scale=alt.Scale(
+                    domain=["Actual", "Predicted"], range=["black", "#1f77b4"]
+                ),
+            ),
+            tooltip=[
+                "group",
+                "type",
+                alt.Tooltip("reviews", format=",.0f", title="Median reviews"),
+                alt.Tooltip("games", format=",", title="Games in group"),
+            ],
+        )
     )
 
-    panel_b = (spread + dots).properties(width=300, height=300, title="B. Grouped by actual reviews")
+    panel_b = (spread + dots).properties(
+        width=300, height=300, title="B. Grouped by actual reviews"
+    )
 
     fig_groups = (panel_a | panel_b).resolve_scale(y="shared")
 
