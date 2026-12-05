@@ -137,6 +137,7 @@ highest = group_summary.iloc[-1]
 ```{python}
 #| label: tbl-performance
 #| tbl-cap: "Cross-validation and test-set performance of the baseline and linear regression models"
+#| echo: false
 pd.concat(
     {"Cross-validation": cv_results, "Test set": test_results},
     names=["Evaluated on", "Model"],
