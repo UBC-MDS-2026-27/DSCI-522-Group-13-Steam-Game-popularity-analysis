@@ -1,3 +1,0 @@
-model,RMSE,MAE,R²
-Baseline (mean),2.289,1.778,0.0
-Linear regression,1.847,1.436,0.349
