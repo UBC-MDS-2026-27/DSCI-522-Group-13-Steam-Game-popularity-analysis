@@ -15,3 +15,7 @@ analysis/*.aux
 analysis/*.log
 analysis/*.tex
 .ipynb_checkpoints/
+
+data/processed/
+results/
+analysis/videogames-regression.html
