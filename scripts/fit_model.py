@@ -4,6 +4,8 @@ A script that fits the models
 Usage: uv run python scripts/fit_model.py --train-file data/processed/steam_games_train.csv --test-file data/processed/steam_games_test.csv --results-dir results
 """
 
+import os
+import sys
 from pathlib import Path
 
 import altair as alt
@@ -20,6 +22,10 @@ from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_err
 from sklearn.model_selection import KFold, cross_validate
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+
+# Add the repository root to the import path, so src/ can be imported
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.prepare_features import prepare_features
 
 KNOWN_GENRES = {
     "360 Video",
@@ -191,19 +197,6 @@ def validate_split(df, name, other, check_target=False):
     ]
     if failed:
         raise click.ClickException(f"{name} failed validation:\n" + "\n".join(failed))
-
-def prepare_features(df):
-    # transform response variable to log1p
-    X = df.drop(columns=["total_reviews"])
-    y = np.log1p(df["total_reviews"])
-
-    # Transform the data to fit contract. Clip number of languages to a max of 10, and calculate release day.
-    X["n_languages"] = X["n_languages"].clip(upper=10)
-    X["release_day"] = (
-        pd.to_datetime(X["release_date"], format="%Y-%m-%d") - pd.Timestamp("2018-01-01")
-    ).dt.days
-
-    return X, y
 
 
 def fit_model(train_file, test_file, results_dir, seed):
