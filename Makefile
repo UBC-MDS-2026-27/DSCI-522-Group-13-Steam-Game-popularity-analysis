@@ -60,7 +60,7 @@ $(RESULTS)/prediction_accuracy_by_group.csv $(RESULTS)/prediction_accuracy.png &
 
 # Render the report. It depends on the .qmd and on every table, figure
 # and data file the report reads or shows.
-$(REPORT_HTML): $(REPORT_QMD) $(REPORT_BIB) \
+$(REPORT_HTML): $(REPORT_QMD) analysis/references.bib \
 		$(RESULTS)/training_summary.csv $(RESULTS)/review_distribution.png \
 		$(RESULTS)/language_reviews.png $(RESULTS)/cv_metrics.csv \
 		$(RESULTS)/test_metrics.csv $(RESULTS)/prediction_accuracy_by_group.csv \
