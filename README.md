@@ -145,6 +145,14 @@ The published report is available at:
 
 [View the Steam Games Analysis Report](https://ubc-mds-2026-27.github.io/DSCI-522-Group-13-Steam-Game-popularity-analysis/)
 
+### 7. Run tests
+
+Run the unit test suite inside the Docker container from the repository root:
+
+```bash
+docker compose run --rm analysis-env uv run python -m pytest
+```
+
 ## Contributing
 
 If you would like to contribute to this project, please read the [CONTRIBUTING.md](CONTRIBUTING.md) file for guidelines on setting up the development environment, working with the Docker container, updating dependencies, reproducing the analysis, and publishing the report.

@@ -9,6 +9,7 @@
 # Grouped targets (&:) need GNU Make 4.3 or newer.
 
 REPORT_QMD  = analysis/videogames-regression.qmd
+REPORT_BIB  = analysis/references.bib
 REPORT_HTML = analysis/videogames-regression.html
 RAW         = data/raw/steam_games.parquet
 PROCESSED   = data/processed
@@ -59,7 +60,7 @@ $(RESULTS)/prediction_accuracy_by_group.csv $(RESULTS)/prediction_accuracy.png &
 
 # Render the report. It depends on the .qmd and on every table, figure
 # and data file the report reads or shows.
-$(REPORT_HTML): $(REPORT_QMD) \
+$(REPORT_HTML): $(REPORT_QMD) $(REPORT_BIB) \
 		$(RESULTS)/training_summary.csv $(RESULTS)/review_distribution.png \
 		$(RESULTS)/language_reviews.png $(RESULTS)/cv_metrics.csv \
 		$(RESULTS)/test_metrics.csv $(RESULTS)/prediction_accuracy_by_group.csv \
