@@ -214,8 +214,7 @@ def fit_model(train_file, test_file, results_dir, seed):
     validate_split(train, train_file.name, test, check_target=True)
     validate_split(test, test_file.name, train)
 
-    # TODO: replace with prepare_features(train)
-    
+    X_train, y_train = prepare_features(train)
 
     # Preprocessing
     list_encoder = CountVectorizer(
@@ -268,7 +267,7 @@ def fit_model(train_file, test_file, results_dir, seed):
     pipe.fit(X_train, y_train)
 
     # Read and transform test data in same way as training data was
-    # TODO: replace with prepare_features(test)
+    X_test, y_test = prepare_features(test)
 
     y_pred = pipe.predict(X_test)
 
