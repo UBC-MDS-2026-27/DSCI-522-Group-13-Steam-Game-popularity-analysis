@@ -179,6 +179,7 @@ def validate_split(df, name, other, check_target=False):
                 brief="total_reviews distribution looks as expected",
             )
         )
+
     validation = validation.interrogate()
 
     # Stop with a list of the failed checks
@@ -191,6 +192,19 @@ def validate_split(df, name, other, check_target=False):
     if failed:
         raise click.ClickException(f"{name} failed validation:\n" + "\n".join(failed))
 
+def prepare_features(df):
+    # transform response variable to log1p
+    X = df.drop(columns=["total_reviews"])
+    y = np.log1p(df["total_reviews"])
+
+    # Transform the data to fit contract. Clip number of languages to a max of 10, and calculate release day.
+    X["n_languages"] = X["n_languages"].clip(upper=10)
+    X["release_day"] = (
+        pd.to_datetime(X["release_date"], format="%Y-%m-%d") - pd.Timestamp("2018-01-01")
+    ).dt.days
+
+    return X, y
+
 
 def fit_model(train_file, test_file, results_dir, seed):
     """Validate the splits, cross-validate and test the models, and save the results."""
@@ -200,15 +214,8 @@ def fit_model(train_file, test_file, results_dir, seed):
     validate_split(train, train_file.name, test, check_target=True)
     validate_split(test, test_file.name, train)
 
-    # transform response variable to log1p
-    X_train = train.drop(columns=["total_reviews"])
-    y_train = np.log1p(train["total_reviews"])
-
-    # Transform the data to fit contract. Clip number of languages to a max of 10, and calculate release day.
-    X_train["n_languages"] = X_train["n_languages"].clip(upper=10)
-    X_train["release_day"] = (
-        pd.to_datetime(X_train["release_date"]) - pd.Timestamp("2018-01-01")
-    ).dt.days
+    # TODO: replace with prepare_features(train)
+    
 
     # Preprocessing
     list_encoder = CountVectorizer(
@@ -261,12 +268,7 @@ def fit_model(train_file, test_file, results_dir, seed):
     pipe.fit(X_train, y_train)
 
     # Read and transform test data in same way as training data was
-    X_test = test.drop(columns=["total_reviews"])
-    y_test = np.log1p(test["total_reviews"])
-    X_test["n_languages"] = X_test["n_languages"].clip(upper=10)
-    X_test["release_day"] = (
-        pd.to_datetime(X_test["release_date"]) - pd.Timestamp("2018-01-01")
-    ).dt.days
+    # TODO: replace with prepare_features(test)
 
     y_pred = pipe.predict(X_test)
 
