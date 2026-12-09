@@ -121,6 +121,7 @@ def test_validate_price_at_limit(train_split, test_split):
     assert validate_split(train_split, "train", test_split) is None
 
 # edge: broken target only fails when check_target is on
+@pytest.mark.filterwarnings("ignore:An input array is constant")
 def test_validate_target_only_checked_when_asked(train_split, test_split):
     train_split["total_reviews"] = 0
     assert validate_split(train_split, "train", test_split) is None
