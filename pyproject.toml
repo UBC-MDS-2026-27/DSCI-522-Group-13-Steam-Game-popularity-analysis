@@ -27,6 +27,7 @@ dev = [
 
 [tool.uv]
 add-bounds = "exact"
+
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = ["scripts", "."]
 testpaths = ["tests"]
