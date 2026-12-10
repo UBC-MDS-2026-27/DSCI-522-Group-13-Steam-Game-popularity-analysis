@@ -13,6 +13,25 @@ bibliography: references.bib
 jupyter: python3
 ---
 
+```{python}
+#| echo: false
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+results_dir = Path("../results")
+processed_dir = Path("../data/processed")
+train = pd.read_csv(processed_dir / "steam_games_train.csv")
+test = pd.read_csv(processed_dir / "steam_games_test.csv")
+training_summary = pd.read_csv(results_dir / "training_summary.csv").set_index("Variable")
+
+# Numbers quoted in the Introduction and Methods
+n_games = len(train) + len(test)
+train_share = len(train) / n_games
+```
+
+
 
 # Summary
 
@@ -26,7 +45,7 @@ Understanding the factors associated with review volume is important for game de
 
 This study investigates the following research question: How well can selected game characteristics predict the total number of reviews received by Steam games released between 2018 and 2022? Specifically, the analysis examines five groups of explanatory variables: game price, number of supported languages, release date, genres, and Steam categories. Total review count, calculated by adding positive and negative reviews, is used as the response variable.
 
-The analysis uses the Steam Games Dataset published by FronkonGames on Hugging Face [@fronkongames]. Each row represents an individual Steam game, with information including release date, price, genres, categories, language support, and positive and negative review counts. The study focuses on 46,859 games released between 2018 and 2022. The dataset is randomly divided into training and test sets, with 80% of the data used for exploratory data analysis and model development and the remaining 20% reserved for final model evaluation.
+The analysis uses the Steam Games Dataset published by FronkonGames on Hugging Face [@fronkongames]. Each row represents an individual Steam game, with information including release date, price, genres, categories, language support, and positive and negative review counts. The study focuses on `{python} f"{n_games:,}"` games released between 2018 and 2022. The dataset is randomly divided into training and test sets, with `{python} f"{train_share:.0%}"` of the data used for exploratory data analysis and model development and the remaining `{python} f"{1 - train_share:.0%}"` reserved for final model evaluation.
 
 To investigate the research question, we first conduct exploratory data analysis to examine the distribution of review counts and explore their associations with selected game characteristics. We then develop a linear regression model to predict the logarithm of total review counts and compare its performance with a baseline model that predicts the mean. Model performance is evaluated using five-fold cross-validation on the training set and a held-out test set.
 
@@ -40,20 +59,7 @@ The Steam Games Dataset [@fronkongames] is downloaded from Hugging Face using `s
 
 The data is cleaned, validated, and split using `scripts/process_data.py`. We retain games released between 2018 and 2022 and remove observations with missing review counts, duplicate game identifiers, or unparseable release dates.
 
-The cleaned dataset contains 46,859 games. An 80/20 train-test split is performed using seed 1234. Only the training dataset is used for exploratory data analysis and model development.
-
-```{python}
-#| echo: false
-from pathlib import Path
-
-import numpy as np
-import pandas as pd
-
-results_dir = Path("../results")
-processed_dir = Path("../data/processed")
-train = pd.read_csv(processed_dir / "steam_games_train.csv")
-training_summary = pd.read_csv(results_dir / "training_summary.csv").set_index("Variable")
-```
+The cleaned dataset contains `{python} f"{n_games:,}"` games. They are split into a training set (`{python} f"{train_share:.0%}"`) and a test set (`{python} f"{1 - train_share:.0%}"`) using seed 1234. Only the training dataset is used for exploratory data analysis and model development.
 
 ## Target variable
 
@@ -129,7 +135,6 @@ results_dir = Path("../results")
 cv_results = pd.read_csv(results_dir / "cv_metrics.csv", index_col="model")
 test_results = pd.read_csv(results_dir / "test_metrics.csv", index_col="model")
 group_summary = pd.read_csv(results_dir / "prediction_accuracy_by_group.csv", index_col="group")
-test = pd.read_csv(processed_dir / "steam_games_test.csv")
 
 # Numbers quoted in the text below
 cv_base = cv_results.loc["Baseline (mean)"]
@@ -160,7 +165,7 @@ $$
 \frac{1 + y}{1 + \hat{y}} = e^{d}
 $$
 
-Setting $d$ to the MAE gives $e^{\text{MAE}} \approx$ `{python} f"{error_factor:.1f}"`, This corresponds to a multiplicative error factor of approximately `{python} f"{error_factor:.1f}"` in either direction. For example, a game predicted to receive 100 reviews would typically end up with somewhere between `{python} round(100 / float(error_factor))` and `{python} round(100 * float(error_factor))`.
+Setting $d$ to the MAE gives $e^{\text{MAE}} \approx$ `{python} f"{error_factor:.1f}"`. This is the multiplicative error factor: a typical prediction is off by about this factor in either direction. For example, a game predicted to receive 100 reviews would typically end up with somewhere between `{python} round(100 / float(error_factor))` and `{python} round(100 * float(error_factor))`.
 
 ## Prediction accuracy by game popularity
 

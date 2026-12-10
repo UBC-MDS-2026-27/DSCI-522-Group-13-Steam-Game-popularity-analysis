@@ -6,17 +6,19 @@ from src.validate_raw_data import validate_raw_data
 
 
 def make_valid_dataframe():
-    return pd.DataFrame({
-        "appID": [1, 2],
-        "name": ["Game A", "Game B"],
-        "release_date": ["2020-01-01", "2021-01-01"],
-        "price": [10.0, 20.0],
-        "supported_languages": ["English", "English"],
-        "categories": ["Action", "Adventure"],
-        "genres": ["Action", "Adventure"],
-        "positive": [100, 200],
-        "negative": [10, 20],
-    })
+    return pd.DataFrame(
+        {
+            "appID": [1, 2],
+            "name": ["Game A", "Game B"],
+            "release_date": ["2020-01-01", "2021-01-01"],
+            "price": [10.0, 20.0],
+            "supported_languages": ["English", "English"],
+            "categories": ["Action", "Adventure"],
+            "genres": ["Action", "Adventure"],
+            "positive": [100, 200],
+            "negative": [10, 20],
+        }
+    )
 
 
 @pytest.fixture
