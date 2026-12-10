@@ -191,7 +191,7 @@ def test_fit_writes_metrics(split_files, tmp_path):
     cv = pd.read_csv(tmp_path / "cv_metrics.csv", index_col="model")
     test_metrics = pd.read_csv(tmp_path / "test_metrics.csv", index_col="model")
     assert cv.index.tolist() == ["Baseline (mean)", "Linear regression"]
-    assert cv.columns.tolist() == ["RMSE", "MAE", "R²"]
+    assert cv.columns.tolist() == ["RMSE", "MAE", "r_squared"]
     assert test_metrics.index.tolist() == ["Linear regression"]
     assert (cv[["RMSE", "MAE"]] >= 0).all().all()
 
