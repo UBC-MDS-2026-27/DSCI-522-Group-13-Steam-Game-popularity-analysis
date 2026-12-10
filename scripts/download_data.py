@@ -42,7 +42,10 @@ DATA_URL = (
 )
 def main(url, raw_file, force_download):
     """Download the raw Steam games dataset to --raw-file."""
-    dest = download_data(url, raw_file, force=force_download)
+    try:
+        dest = download_data(url, raw_file, force=force_download)
+    except ValueError as e:
+        raise click.BadParameter(str(e), param_hint="--url")
     validate_raw_data(dest)
 
 
