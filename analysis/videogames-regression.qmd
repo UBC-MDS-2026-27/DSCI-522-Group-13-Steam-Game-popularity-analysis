@@ -8,6 +8,7 @@ format:
     embed-resources: true
 execute:
   echo: false
+  warning: false
 bibliography: references.bib
 jupyter: python3
 ---
@@ -201,3 +202,5 @@ These insights may help developers and publishers make more informed decisions a
 Future research could examine whether adding factors such as game ratings, marketing activities, developer reputation, and community size improves prediction performance. It could also investigate whether relationships between game characteristics and review counts differ across release years. Comparing linear regression with nonlinear, zero-inflated, or two-part models may help address the prediction errors observed in this study. Finally, applying similar methods to games from other release periods or platforms could help assess whether these findings generalize beyond the dataset.
 
 # References
+::: {#refs}
+:::
