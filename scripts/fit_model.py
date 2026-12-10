@@ -4,6 +4,8 @@ A script that fits the models
 Usage: uv run python scripts/fit_model.py --train-file data/processed/steam_games_train.csv --test-file data/processed/steam_games_test.csv --results-dir results
 """
 
+import os
+import sys
 from pathlib import Path
 
 import altair as alt
@@ -20,6 +22,10 @@ from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_err
 from sklearn.model_selection import KFold, cross_validate
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+
+# Add the repository root to the import path, so src/ can be imported
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.prepare_features import prepare_features
 
 KNOWN_GENRES = {
     "360 Video",
@@ -179,6 +185,7 @@ def validate_split(df, name, other, check_target=False):
                 brief="total_reviews distribution looks as expected",
             )
         )
+
     validation = validation.interrogate()
 
     # Stop with a list of the failed checks
@@ -200,15 +207,7 @@ def fit_model(train_file, test_file, results_dir, seed):
     validate_split(train, train_file.name, test, check_target=True)
     validate_split(test, test_file.name, train)
 
-    # transform response variable to log1p
-    X_train = train.drop(columns=["total_reviews"])
-    y_train = np.log1p(train["total_reviews"])
-
-    # Transform the data to fit contract. Clip number of languages to a max of 10, and calculate release day.
-    X_train["n_languages"] = X_train["n_languages"].clip(upper=10)
-    X_train["release_day"] = (
-        pd.to_datetime(X_train["release_date"]) - pd.Timestamp("2018-01-01")
-    ).dt.days
+    X_train, y_train = prepare_features(train)
 
     # Preprocessing
     list_encoder = CountVectorizer(
@@ -261,12 +260,7 @@ def fit_model(train_file, test_file, results_dir, seed):
     pipe.fit(X_train, y_train)
 
     # Read and transform test data in same way as training data was
-    X_test = test.drop(columns=["total_reviews"])
-    y_test = np.log1p(test["total_reviews"])
-    X_test["n_languages"] = X_test["n_languages"].clip(upper=10)
-    X_test["release_day"] = (
-        pd.to_datetime(X_test["release_date"]) - pd.Timestamp("2018-01-01")
-    ).dt.days
+    X_test, y_test = prepare_features(test)
 
     y_pred = pipe.predict(X_test)
 
