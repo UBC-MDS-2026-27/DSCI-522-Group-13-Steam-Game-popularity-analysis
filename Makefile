@@ -36,7 +36,7 @@ $(RAW): scripts/download_data.py
 # &: means one run of the script makes all four files.
 $(PROCESSED)/steam_games_cleaned.csv $(PROCESSED)/steam_games_drop_ledger.csv \
 $(PROCESSED)/steam_games_train.csv $(PROCESSED)/steam_games_test.csv &: \
-		$(RAW) scripts/process_data.py
+		$(RAW) scripts/process_data.py src/clean_data.py
 	uv run python scripts/process_data.py --raw-file $(RAW) \
 		--processed-dir $(PROCESSED)
 
