@@ -237,7 +237,7 @@ def fit_model(train_file, test_file, results_dir, seed):
     scoring = {
         "RMSE": "neg_root_mean_squared_error",
         "MAE": "neg_mean_absolute_error",
-        "R²": "r2",
+        "r_squared": "r2",
     }
 
     # Shuffle the folds so --seed controls which games land in each fold
@@ -249,7 +249,7 @@ def fit_model(train_file, test_file, results_dir, seed):
         cv_results[name] = {
             "RMSE": -scores["test_RMSE"].mean(),
             "MAE": -scores["test_MAE"].mean(),
-            "R²": scores["test_R²"].mean(),
+            "r_squared": scores["test_r_squared"].mean(),
         }
 
     # + 0.0 turns the baseline's rounded R² of -0.000 into 0.000
@@ -268,7 +268,7 @@ def fit_model(train_file, test_file, results_dir, seed):
         {
             "RMSE": [root_mean_squared_error(y_test, y_pred)],
             "MAE": [mean_absolute_error(y_test, y_pred)],
-            "R²": [r2_score(y_test, y_pred)],
+            "r_squared": [r2_score(y_test, y_pred)],
         },
         index=["Linear regression"],
     ).round(3)

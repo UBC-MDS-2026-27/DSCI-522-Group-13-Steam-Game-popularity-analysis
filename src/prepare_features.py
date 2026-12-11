@@ -41,7 +41,8 @@ def prepare_features(df):
     # Transform the data to fit contract. Clip number of languages to a max of 10, and calculate release day.
     X["n_languages"] = X["n_languages"].clip(upper=10)
     X["release_day"] = (
-        pd.to_datetime(X["release_date"], format="%Y-%m-%d") - pd.Timestamp("2018-01-01")
+        pd.to_datetime(X["release_date"], format="%Y-%m-%d")
+        - pd.Timestamp("2018-01-01")
     ).dt.days
 
     return X, y
