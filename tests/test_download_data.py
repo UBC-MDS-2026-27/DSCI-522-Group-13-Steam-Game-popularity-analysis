@@ -1,8 +1,13 @@
 import io
+from pathlib import Path
+from unittest.mock import Mock
 import urllib.request
 
+import click
+from click.testing import CliRunner
 import pytest
 
+import scripts.download_data as dd
 from src.download_data import download_data
 
 
@@ -104,3 +109,78 @@ def test_download_raises_error_on_failed_download(monkeypatch, tmp_path):
         download_data("https://example.com/data.parquet", dest)
 
     assert not dest.exists()
+
+
+# ---------- main ----------
+
+# Normal cases
+
+
+def test_main_downloads_and_validates(monkeypatch, tmp_path):
+    dest = tmp_path / "steam_games.parquet"
+    download_mock = Mock(return_value=dest)
+    validate_mock = Mock()
+    monkeypatch.setattr(dd, "download_data", download_mock)
+    monkeypatch.setattr(dd, "validate_raw_data", validate_mock)
+
+    result = CliRunner().invoke(dd.main, ["--raw-file", str(dest)])
+
+    assert result.exit_code == 0
+    download_mock.assert_called_once_with(dd.DATA_URL, dest, force=False)
+    validate_mock.assert_called_once_with(dest)
+
+
+def test_main_accepts_custom_url_and_path(monkeypatch, tmp_path):
+    dest = tmp_path / "custom.parquet"
+    download_mock = Mock(return_value=dest)
+    validate_mock = Mock()
+    monkeypatch.setattr(dd, "download_data", download_mock)
+    monkeypatch.setattr(dd, "validate_raw_data", validate_mock)
+
+    result = CliRunner().invoke(
+        dd.main,
+        ["--url", "https://example.com/custom.parquet", "--raw-file", str(dest)],
+    )
+
+    assert result.exit_code == 0
+    download_mock.assert_called_once_with(
+        "https://example.com/custom.parquet", dest, force=False
+    )
+    validate_mock.assert_called_once_with(dest)
+
+
+# Edge case
+
+
+def test_main_uses_default_raw_file(monkeypatch):
+    default = Path("data/raw/steam_games.parquet")
+    download_mock = Mock(return_value=default)
+    validate_mock = Mock()
+    monkeypatch.setattr(dd, "download_data", download_mock)
+    monkeypatch.setattr(dd, "validate_raw_data", validate_mock)
+
+    result = CliRunner().invoke(dd.main, [])
+
+    assert result.exit_code == 0
+    download_mock.assert_called_once_with(dd.DATA_URL, default, force=False)
+    validate_mock.assert_called_once_with(default)
+
+
+# Error
+
+
+def test_main_exits_when_download_fails(monkeypatch, tmp_path):
+    def fail_download(url, dest, force=False):
+        raise click.ClickException("Download failed")
+
+    validate_mock = Mock()
+    monkeypatch.setattr(dd, "download_data", fail_download)
+    monkeypatch.setattr(dd, "validate_raw_data", validate_mock)
+
+    result = CliRunner().invoke(
+        dd.main, ["--raw-file", str(tmp_path / "steam_games.parquet")]
+    )
+
+    assert result.exit_code != 0
+    assert "Download failed" in result.output
+    validate_mock.assert_not_called()
