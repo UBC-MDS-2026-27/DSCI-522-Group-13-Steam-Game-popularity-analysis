@@ -13,7 +13,6 @@ bibliography: references.bib
 jupyter: python3
 ---
 
-
 ```{python}
 #| echo: false
 from pathlib import Path
@@ -21,22 +20,23 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-seed = 1234
 results_dir = Path("../results")
 processed_dir = Path("../data/processed")
 train = pd.read_csv(processed_dir / "steam_games_train.csv")
 test = pd.read_csv(processed_dir / "steam_games_test.csv")
 training_summary = pd.read_csv(results_dir / "training_summary.csv").set_index("Variable")
-n_train = len(train)
-n_test = len(test)
-n_total = n_train + n_test
-train_pct = round(n_train / n_total * 100)
-test_pct = 100 - train_pct
+
+# Numbers quoted in the Introduction and Methods
+n_games = len(train) + len(test)
+train_share = len(train) / n_games
+test_r2 = pd.read_csv(results_dir / "test_metrics.csv", index_col="model").loc["Linear regression", "r_squared"]
 ```
+
+
 
 # Summary
 
-This project investigates how well game characteristics can predict the total number of reviews received by Steam games released between 2018 and 2022. Using the Steam Games Dataset, we explore relationships between review counts and game features, including price, genres, categories, number of supported languages, and release date. We conduct exploratory data analysis to examine review distributions and feature relationships, followed by regression modeling to evaluate predictive performance. The results show that our linear regression model explains approximately `{python} f"{pd.read_csv(results_dir / 'test_metrics.csv', index_col='model').loc['Linear regression', 'R²']:.0%}"` of the variation in log review counts on the test set and performs better than the mean baseline in cross-validation. These findings suggest that game characteristics provide useful predictive information and may help developers and publishers better understand patterns in review activity. However, the model is less accurate for games with very few or very high review counts, and other factors, such as marketing activities, developer reputation, and community engagement, are not included in the model. 
+This project investigates how well game characteristics can predict the total number of reviews received by Steam games released between 2018 and 2022. Using the Steam Games Dataset, we explore relationships between review counts and game features, including price, genres, categories, number of supported languages, and release date. We conduct exploratory data analysis to examine review distributions and feature relationships, followed by regression modeling to evaluate predictive performance. The results show that our linear regression model explains approximately `{python} f"{test_r2:.0%}"` of the variation in log review counts on the test set and performs better than the mean baseline in cross-validation. These findings suggest that game characteristics provide useful predictive information and may help developers and publishers better understand patterns in review activity. However, the model is less accurate for games with very few or very high review counts, and other factors, such as marketing activities, developer reputation, and community engagement, are not included in the model. 
 
 # Introduction
 
@@ -46,7 +46,7 @@ Understanding the factors associated with review volume is important for game de
 
 This study investigates the following research question: How well can selected game characteristics predict the total number of reviews received by Steam games released between 2018 and 2022? Specifically, the analysis examines five groups of explanatory variables: game price, number of supported languages, release date, genres, and Steam categories. Total review count, calculated by adding positive and negative reviews, is used as the response variable.
 
-The analysis uses the Steam Games Dataset published by FronkonGames on Hugging Face [@fronkongames]. Each row represents an individual Steam game, with information including release date, price, genres, categories, language support, and positive and negative review counts. The study focuses on `{python} f"{n_total:,}"` games released between 2018 and 2022. The dataset is randomly divided into training and test sets, with `{python} f"{train_pct}%"` of the data used for exploratory data analysis and model development and the remaining `{python} f"{test_pct}%"` reserved for final model evaluation.
+The analysis uses the Steam Games Dataset published by FronkonGames on Hugging Face [@fronkongames]. Each row represents an individual Steam game, with information including release date, price, genres, categories, language support, and positive and negative review counts. The study focuses on `{python} f"{n_games:,}"` games released between 2018 and 2022. The dataset is randomly divided into training and test sets, with `{python} f"{train_share:.0%}"` of the data used for exploratory data analysis and model development and the remaining `{python} f"{1 - train_share:.0%}"` reserved for final model evaluation.
 
 To investigate the research question, we first conduct exploratory data analysis to examine the distribution of review counts and explore their associations with selected game characteristics. We then develop a linear regression model to predict the logarithm of total review counts and compare its performance with a baseline model that predicts the mean. Model performance is evaluated using five-fold cross-validation on the training set and a held-out test set.
 
@@ -56,15 +56,15 @@ This study aims to evaluate the predictive value of selected game characteristic
 
 ## Data
 
-The Steam Games Dataset [@fronkongames] is downloaded from Hugging Face using `scripts/download_data.py` and saved to `data/raw/`.
+The Steam Games Dataset [@fronkongames] is downloaded from Hugging Face and checked for the expected columns and valid values before use.
 
-The data is cleaned, validated, and split using `scripts/process_data.py`. We retain games released between 2018 and 2022 and remove observations with missing review counts, duplicate game identifiers, or unparseable release dates.
+The data is then cleaned, validated, and split. We retain games released between 2018 and 2022 and remove observations with missing review counts, duplicate game identifiers, or unparseable release dates.
 
-The cleaned dataset contains `{python} f"{n_total:,}"` games. An `{python} f"{train_pct}/{test_pct}"` train-test split is performed using seed `{python} seed`. Only the training dataset is used for exploratory data analysis and model development.
+The cleaned dataset contains `{python} f"{n_games:,}"` games. They are split into a training set (`{python} f"{train_share:.0%}"`) and a test set (`{python} f"{1 - train_share:.0%}"`) using seed 1234. Only the training dataset is used for exploratory data analysis and model development.
 
 ## Target variable
 
-We predict `log1p(total_reviews)`, the log of reviews + 1. Logarithmically transforming prevents the few very popular games from dominating the model. Adding 1 to the value keeps games with zero reviews defined.
+We predict the log of total reviews plus one, $\log(1 + \text{reviews})$. Logarithmically transforming prevents the few very popular games from dominating the model. Adding 1 to the value keeps games with zero reviews defined.
 
 ## Features
 
@@ -73,9 +73,9 @@ We used five groups of features, all built from the training data:
 - **Price** in USD, used as is.
 - **Number of supported languages**, capped at 10, since adding languages beyond that point makes little further difference.
 - **Release day**: days since 1 January 2018, so the model can pick up trends over the 2018–2022 period.
-- **Genres** and **categories**: one yes/no column per genre and per Steam category. Only levels that appear in at least 1% of training games are kept, so rare labels do not add noise. `Steam Trading Cards` is excluded because Valve grants it to games that already sell well, making it a consequence of popularity rather than a cause.
+- **Genres** and **categories**: one yes/no column per genre and per Steam category. Only levels that appear in at least 1% of training games are kept, so rare labels do not add noise. "Steam Trading Cards" is excluded because Valve grants it to games that already sell well, making it a consequence of popularity rather than a cause.
 
-`appID` and `name` are identifiers and are not used as features.
+The game ID and name are identifiers and are not used as features.
 
 ## Model and evaluation
 
@@ -83,9 +83,9 @@ We fit a linear regression, with the preprocessing and model combined in one pip
 
 Both models are scored with 5-fold cross-validation on the training set. Because preprocessing is inside the pipeline, it is re-fit on each fold, so the validation data never influences it.
 
-The models are fit with `scripts/fit_model.py`, which shuffles the cross-validation folds using seed `{python} seed` and saves the metrics and figure to `results/`.
+The cross-validation folds are shuffled with a fixed random seed (1234), so the results can be reproduced.
 
-Our main metric is Root Mean Square Error (RMSE) on the `log1p` scale, which measures relative error so that a few very popular games do not dominate. We also report Mean Absolute Error (MAE) and R².
+Our main metric is Root Mean Square Error (RMSE) on the log scale, which measures relative error so that a few very popular games do not dominate. We also report Mean Absolute Error (MAE) and $R^2$.
 
 
 
@@ -99,7 +99,7 @@ Our main metric is Root Mean Square Error (RMSE) on the `log1p` scale, which mea
 #| label: tbl-training-summary
 #| tbl-cap: "Descriptive statistics of the training dataset"
 #| echo: false
-pd.read_csv(results_dir / "training_summary.csv")
+training_summary
 ```
 
 The training dataset contains `{python} f"{len(train):,}"` Steam games.
@@ -136,7 +136,6 @@ results_dir = Path("../results")
 cv_results = pd.read_csv(results_dir / "cv_metrics.csv", index_col="model")
 test_results = pd.read_csv(results_dir / "test_metrics.csv", index_col="model")
 group_summary = pd.read_csv(results_dir / "prediction_accuracy_by_group.csv", index_col="group")
-test = pd.read_csv(processed_dir / "steam_games_test.csv")
 
 # Numbers quoted in the text below
 cv_base = cv_results.loc["Baseline (mean)"]
@@ -154,12 +153,12 @@ highest = group_summary.iloc[-1]
 pd.concat(
     {"Cross-validation": cv_results, "Test set": test_results},
     names=["Evaluated on", "Model"],
-)
+).rename(columns={"r_squared": "\\(R^2\\)"})
 ```
 
-Linear regression beats the mean baseline on every metric (@tbl-performance). In cross-validation it lowers RMSE from `{python} f"{cv_base['RMSE']:.2f}"` to `{python} f"{cv_lr['RMSE']:.2f}"` and explains `{python} f"{cv_lr['R²']:.0%}"` of the variance in log reviews, while the baseline explains none. The improvements are there but the model only explains some of the variance. The features Price, number of languages, release day, genres and categories together leave about `{python} f"{1 - cv_lr['R²']:.0%}"` of the variation in how many reviews a game gets unexplained. This indicates that there are features out there that explain more of that variance that was not trained in the model.
+Linear regression beats the mean baseline on every metric (@tbl-performance). In cross-validation it lowers RMSE from `{python} f"{cv_base['RMSE']:.2f}"` to `{python} f"{cv_lr['RMSE']:.2f}"` and explains `{python} f"{cv_lr['r_squared']:.0%}"` of the variance in log reviews, while the baseline explains none. The improvements are there but the model only explains some of the variance. Price, number of languages, release day, genres and categories together leave about `{python} f"{1 - cv_lr['r_squared']:.0%}"` of the variation in how many reviews a game gets unexplained. This indicates that there are features out there that explain more of that variance that was not trained in the model. 
 
-The cross-validation and test-set performance are very similar (RMSE `{python} f"{test_lr['RMSE']:.2f}"` vs `{python} f"{cv_lr['RMSE']:.2f}"`; R² `{python} f"{test_lr['R²']:.2f}"` vs `{python} f"{cv_lr['R²']:.2f}"`). This means the model is not overfitting and should perform about as well on other Steam games released in 2018 - 2022. In practical terms, the test MAE is `{python} f"{test_lr['MAE']:.2f}"` on the log scale. Because the model predicts $\log(1 + y)$, a gap of $d$ between the actual count $y$ and the predicted count $\hat{y}$ on the log scale is a ratio of $e^{d}$ on the original scale:
+The cross-validation and test-set performance are very similar (RMSE `{python} f"{test_lr['RMSE']:.2f}"` vs `{python} f"{cv_lr['RMSE']:.2f}"`; $R^2$ `{python} f"{test_lr['r_squared']:.2f}"` vs `{python} f"{cv_lr['r_squared']:.2f}"`). This means the model is not overfitting and should perform about as well on other Steam games released in 2018 - 2022. In practical terms, the test MAE is `{python} f"{test_lr['MAE']:.2f}"` on the log scale. Because the model predicts $\log(1 + y)$, a gap of $d$ between the actual count $y$ and the predicted count $\hat{y}$ on the log scale is a ratio of $e^{d}$ on the original scale:
 
 $$
 \log(1 + y) - \log(1 + \hat{y}) = d
@@ -167,7 +166,7 @@ $$
 \frac{1 + y}{1 + \hat{y}} = e^{d}
 $$
 
-Setting $d$ to the MAE gives $e^{\text{MAE}} \approx$ `{python} f"{error_factor:.1f}"`. This is the multiplicative error factor in either direction on the original scale. For example, a game predicted to receive 100 reviews would typically end up with somewhere between `{python} round(100 / float(error_factor))` and `{python} round(100 * float(error_factor))`.
+Setting $d$ to the MAE gives $e^{\text{MAE}} \approx$ `{python} f"{error_factor:.1f}"`. This is the multiplicative error factor: a typical prediction is off by about this factor in either direction. For example, a game predicted to receive 100 reviews would typically end up with somewhere between `{python} round(100 / float(error_factor))` and `{python} round(100 * float(error_factor))`.
 
 ## Prediction accuracy by game popularity
 
@@ -184,12 +183,12 @@ Panel B summarises the same games. It splits them into `{python} len(group_summa
 
 Panel B shows that the model's predictions are pulled toward the middle. Across the `{python} len(group_summary)` groups the median actual review count ranges from `{python} f"{lowest['actual']:,.0f}"` to `{python} f"{highest['actual']:,.0f}"`, but the median prediction only ranges from `{python} f"{lowest['predicted']:,.0f}"` to `{python} f"{highest['predicted']:,.0f}"`. As a result the model over-predicts games with few or no reviews and under-predicts popular ones. Games with `{python} highest.name` reviews are predicted to get about `{python} f"{highest['actual'] / highest['predicted']:.0f}"` times fewer reviews than they actually received.
 
-This pattern is expected from a model that explains only `{python} f"{test_lr["R²"]:.0%}"` of the variance. Price, languages, genres and categories can separate a polished game from a bare-bones one, but they cannot tell a hit from an ordinary well-made game. The factors behind a breakout hit, such as marketing, quality and word of mouth, are not in the data. The model is therefore more useful for comparing games roughly than for predicting the review count of any single game, especially a very popular one.
+This pattern is expected from a model that explains only `{python} f"{test_lr['r_squared']:.0%}"` of the variance. Price, languages, genres and categories can separate a polished game from a bare-bones one, but they cannot tell a hit from an ordinary well-made game. The factors behind a breakout hit, such as marketing, quality and word of mouth, are not in the data. The model is therefore more useful for comparing games roughly than for predicting the review count of any single game, especially a very popular one.
 
 
 # Discussion
 ## Summary of Findings and Link to Research Question
-This study examined how well selected game characteristics predict the total number of reviews received by Steam games released between 2018 and 2022. The results show that these features provide useful predictive information, but explain only part of the differences in review counts, accounting for approximately `{python} f"{test_lr['R²']:.0%}"` of the variation in log review counts on the test set (R² = `{python} f"{test_lr['R²']:.3f}"`). Although the linear regression model performed better than the mean baseline in cross-validation, its predictions were less accurate for games with very few or very high review counts.
+This study examined how well selected game characteristics predict the total number of reviews received by Steam games released between 2018 and 2022. The results show that these features provide useful predictive information, but explain only part of the differences in review counts, accounting for approximately `{python} f"{test_lr['r_squared']:.0%}"` of the variation in log review counts on the test set ($R^2$ = `{python} f"{test_lr['r_squared']:.3f}"`). Although the linear regression model performed better than the mean baseline in cross-validation, its predictions were less accurate for games with very few or very high review counts.
 
 ## Real-world implications
 These findings suggest that game characteristics available on Steam provide some useful information about review volume. Developers and publishers may use these characteristics to compare games with different features and understand general patterns in review activity. However, the model should not be used to make precise predictions for individual games. Review volume is also not a direct measure of game quality, player satisfaction, or commercial success. Other factors, such as marketing activities, community engagement, and external visibility, may also influence review counts.
@@ -198,7 +197,7 @@ These findings suggest that game characteristics available on Steam provide some
 Some findings matched our expectations, including the strong right-skew in review counts (mean = `{python} f"{training_summary.loc['Total reviews (count)', 'Mean']:,.2f}"`; median = `{python} f"{training_summary.loc['Total reviews (count)', 'Median']:,.0f}"`) and higher median review counts for games supporting more languages. The model also showed a clear tendency to overpredict review counts for games with few or no reviews and underpredict them for games with `{python} highest.name` reviews.
 
 ## Assumptions and Limitations
-Our model struggles at both ends of the distribution of review counts. A large portion of games in the training set have no reviews, and a linear model using log1p(total_reviews) treats these as low values rather than as a separate group. Therefore, it does not explicitly model zero-review games.
+Our model struggles at both ends of the distribution of review counts. A large portion of games in the training set have no reviews, and a linear model of log review counts treats these as low values rather than as a separate group. Therefore, it does not explicitly model zero-review games.
 As shown in Panel B of @fig-prediction-accuracy, predictions are pulled toward the middle: the model overpredicts review counts for games with few or no reviews and underpredicts them for games with the highest review counts. A model designed to account for excess zero counts may help address this limitation.
 Linear regression assumes that the relationships between the selected features and log review counts can be represented by a linear combination. It may therefore miss nonlinear relationships and interactions. The model also uses only five groups of game characteristics and excludes potentially important factors such as marketing activities, developer reputation, and community size. In addition, games released in different years may have had different amounts of time to accumulate reviews, affecting comparisons. Finally, these results describe predictive relationships and do not establish that any particular game characteristic causes an increase in reviews.
 
