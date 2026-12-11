@@ -84,15 +84,14 @@ We fit a linear regression, with the preprocessing and model combined in one pip
 We chose linear regression for three reasons:
 
 - It matches our question. We ask how much predictive information game characteristics hold, not how to build the most accurate model possible. If a simple model does better than the mean baseline, the features carry useful information.
-- It is an interpretable model to understand. Each feature gets one coefficient, which shows how the predicted log review count changes when that feature changes and the others stay the same.
-
-Predicting `log1p(total_reviews)` also suits a linear model, because the log reduces the skew that would otherwise let a few very popular games dominate the fit.
+- It is easy to interpret. Each feature column gets one coefficient, which shows how the predicted log review count changes when that feature changes and the others stay the same.
+- It suits our target. We predict the log of total reviews plus one, which reduces the skew that would otherwise let a few very popular games dominate the fit, and a linear model works well on a target with less skew.
 
 Both models are scored with 5-fold cross-validation on the training set. Because preprocessing is inside the pipeline, it is re-fit on each fold, so the validation data never influences it.
 
 The cross-validation folds are shuffled with a fixed random seed (1234), so the results can be reproduced.
 
-We report three metrics, all on the `log1p` scale:
+We report three metrics, all on the log scale:
 
 - Root Mean Square Error (RMSE) is our main metric. On the log scale an error is roughly a relative error: predicting twice too many reviews counts about the same for a game with 10 reviews as for one with 10,000. Squaring the errors before averaging makes large misses count more, which matters because we want to know when the model is badly wrong.
 - Mean Absolute Error (MAE) is the average size of an error. A few large misses affect it less than RMSE, so comparing the two shows whether the error is spread evenly or driven by a few games. It also has a simple meaning: $e^{\text{MAE}}$ is the factor a typical prediction is off by, which we use in the Results.
