@@ -13,6 +13,16 @@ bibliography: references.bib
 jupyter: python3
 ---
 
+<<<<<<< HEAD
+=======
+
+# Summary
+
+This project investigates how well game characteristics can predict the total number of reviews received by Steam games released between 2018 and 2022. Using the Steam Games Dataset, we explore relationships between review counts and game features, including price, genres, categories, number of supported languages, and release date. We conduct exploratory data analysis to examine review distributions and feature relationships, followed by regression modeling to evaluate predictive performance. The results show that our linear regression model explains approximately one-third of the variation in log review counts on the test set and performs better than the mean baseline in cross-validation. These findings suggest that game characteristics provide useful predictive information and may help developers and publishers better understand patterns in review activity. However, the model is less accurate for games with very few or very high review counts, and other factors, such as marketing activities, developer reputation, and community engagement, are not included in the model. 
+
+# Introduction
+
+>>>>>>> b5d01d8 (Resolve merge conflicts, update report metrics, and format tests)
 ```{python}
 #| echo: false
 from pathlib import Path
@@ -23,6 +33,7 @@ import pandas as pd
 results_dir = Path("../results")
 processed_dir = Path("../data/processed")
 train = pd.read_csv(processed_dir / "steam_games_train.csv")
+<<<<<<< HEAD
 test = pd.read_csv(processed_dir / "steam_games_test.csv")
 training_summary = pd.read_csv(results_dir / "training_summary.csv").set_index("Variable")
 
@@ -40,13 +51,22 @@ This project investigates how well game characteristics can predict the total nu
 
 # Introduction
 
+=======
+training_summary = pd.read_csv(results_dir / "training_summary.csv").set_index("Variable")
+```
+
+>>>>>>> b5d01d8 (Resolve merge conflicts, update report metrics, and format tests)
 The video game industry has become a major part of the digital entertainment market, with online platforms such as Steam providing developers and publishers access to a global audience. In addition to purchasing and playing games, Steam users can share their experiences and recommend games through reviews [@valve_reviews]. These reviews provide insights into player opinions and serve as a measurable indicator of audience engagement.
 
 Understanding the factors associated with review volume is important for game developers and publishers because reviews can provide insights into player engagement and a game's visibility among potential players. Previous research has examined the relationship between online reviews and video game usage [@philp2024], as well as how different player engagement modes influence review characteristics [@guzsvinecz2026]. Research on the Steam platform has also investigated game reviews and their relationship with game characteristics [@lin2019]. These studies provide relevant background for understanding review activity in video games. However, examining how selected game characteristics can be used to predict the total number of reviews remains the focus of our study. Characteristics such as price, genres, available features, language support, and release timing may be associated with differences in the number of reviews received. Examining these relationships may help developers and publishers better understand which game characteristics are associated with greater audience engagement.
 
 This study investigates the following research question: How well can selected game characteristics predict the total number of reviews received by Steam games released between 2018 and 2022? Specifically, the analysis examines five groups of explanatory variables: game price, number of supported languages, release date, genres, and Steam categories. Total review count, calculated by adding positive and negative reviews, is used as the response variable.
 
+<<<<<<< HEAD
 The analysis uses the Steam Games Dataset published by FronkonGames on Hugging Face [@fronkongames]. Each row represents an individual Steam game, with information including release date, price, genres, categories, language support, and positive and negative review counts. The study focuses on `{python} f"{n_games:,}"` games released between 2018 and 2022. The dataset is randomly divided into training and test sets, with `{python} f"{train_share:.0%}"` of the data used for exploratory data analysis and model development and the remaining `{python} f"{1 - train_share:.0%}"` reserved for final model evaluation.
+=======
+The analysis uses the Steam Games Dataset published by FronkonGames on Hugging Face [@fronkongames]. Each row represents an individual Steam game, with information including release date, price, genres, categories, language support, and positive and negative review counts. The study focuses on 46,859 games released between 2018 and 2022. The dataset is randomly divided into training and test sets, with 80% of the data used for exploratory data analysis and model development and the remaining 20% reserved for final model evaluation.
+>>>>>>> b5d01d8 (Resolve merge conflicts, update report metrics, and format tests)
 
 To investigate the research question, we first conduct exploratory data analysis to examine the distribution of review counts and explore their associations with selected game characteristics. We then develop a linear regression model to predict the logarithm of total review counts and compare its performance with a baseline model that predicts the mean. Model performance is evaluated using five-fold cross-validation on the training set and a held-out test set.
 
@@ -56,11 +76,19 @@ This study aims to evaluate the predictive value of selected game characteristic
 
 ## Data
 
+<<<<<<< HEAD
 The Steam Games Dataset [@fronkongames] is downloaded from Hugging Face and checked for the expected columns and valid values before use.
 
 The data is then cleaned, validated, and split. We retain games released between 2018 and 2022 and remove observations with missing review counts, duplicate game identifiers, or unparseable release dates.
 
 The cleaned dataset contains `{python} f"{n_games:,}"` games. They are split into a training set (`{python} f"{train_share:.0%}"`) and a test set (`{python} f"{1 - train_share:.0%}"`) using seed 1234. Only the training dataset is used for exploratory data analysis and model development.
+=======
+The Steam Games Dataset [@fronkongames] is downloaded from Hugging Face using `scripts/download_data.py` and saved to `data/raw/`.
+
+The data is cleaned, validated, and split using `scripts/process_data.py`. We retain games released between 2018 and 2022 and remove observations with missing review counts, duplicate game identifiers, or unparseable release dates.
+
+The cleaned dataset contains 46,859 games. An 80/20 train-test split is performed using seed 1234. Only the training dataset is used for exploratory data analysis and model development.
+>>>>>>> b5d01d8 (Resolve merge conflicts, update report metrics, and format tests)
 
 ## Target variable
 
