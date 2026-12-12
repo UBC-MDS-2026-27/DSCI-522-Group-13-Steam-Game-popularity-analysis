@@ -73,9 +73,13 @@ We used five groups of features, all built from the training data:
 - **Price** in USD, used as is.
 - **Number of supported languages**, capped at 10, since adding languages beyond that point makes little further difference.
 - **Release day**: days since 1 January 2018, so the model can pick up trends over the 2018–2022 period.
-- **Genres** and **categories**: one yes/no column per genre and per Steam category. Only levels that appear in at least 1% of training games are kept, so rare labels do not add noise. "Steam Trading Cards" is excluded because Valve grants it to games that already sell well, making it a consequence of popularity rather than a cause.
+- **Genres** and **categories**: a game can have several of each, so both are multi-hot encoded, with one binary (0/1) indicator column per genre and per Steam category. Only levels that appear in at least 1% of training games are kept, so rare labels do not add noise. "Steam Trading Cards" is excluded because Valve only enables trading cards for games that already sell well. It is switched on after a game becomes popular, so keeping it would leak information about the outcome into the features. We do not make causal claims about this or any other feature.
 
 The game ID and name are identifiers and are not used as features.
+
+Price, number of supported languages and release day are standardized with `StandardScaler` (scaled to a mean of 0 and a standard deviation of 1), so they are on comparable scales. The genre and category indicators are left as 0 and 1. All preprocessing is fit on the training data only.
+
+These features are not all fixed at launch. Release day is, but the developer can change the price, add translations, and edit genres and categories after release. The dataset records each store page as it was when the data was collected, not on launch day, so the model describes games as they are listed now. Using it before a launch would mean entering the planned price, languages, genres and categories, which may differ from what the store shows later.
 
 ## Model and evaluation
 
