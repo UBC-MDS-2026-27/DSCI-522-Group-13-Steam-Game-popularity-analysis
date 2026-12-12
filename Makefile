@@ -29,7 +29,7 @@ all: publish
 # --force-download: the script skips the download when the file exists,
 # which would leave the file older than the script; Make has already
 # decided a download is needed, so download again.
-$(RAW): scripts/download_data.py
+$(RAW): scripts/download_data.py src/download_data.py src/validate_raw_data.py
 	uv run python scripts/download_data.py --raw-file $(RAW) --force-download
 
 # Clean the raw data, then split it 80/20 into train and test.
@@ -52,7 +52,7 @@ $(RESULTS)/language_reviews.png &: \
 $(RESULTS)/cv_metrics.csv $(RESULTS)/test_metrics.csv \
 $(RESULTS)/prediction_accuracy_by_group.csv $(RESULTS)/prediction_accuracy.png &: \
 		$(PROCESSED)/steam_games_train.csv $(PROCESSED)/steam_games_test.csv \
-		scripts/fit_model.py
+		scripts/fit_model.py src/prepare_features.py
 	uv run python scripts/fit_model.py \
 		--train-file $(PROCESSED)/steam_games_train.csv \
 		--test-file $(PROCESSED)/steam_games_test.csv \
@@ -60,7 +60,7 @@ $(RESULTS)/prediction_accuracy_by_group.csv $(RESULTS)/prediction_accuracy.png &
 
 # Render the report. It depends on the .qmd and on every table, figure
 # and data file the report reads or shows.
-$(REPORT_HTML): $(REPORT_QMD) analysis/references.bib \
+$(REPORT_HTML): $(REPORT_QMD) $(REPORT_BIB) \
 		$(RESULTS)/training_summary.csv $(RESULTS)/review_distribution.png \
 		$(RESULTS)/language_reviews.png $(RESULTS)/cv_metrics.csv \
 		$(RESULTS)/test_metrics.csv $(RESULTS)/prediction_accuracy_by_group.csv \
