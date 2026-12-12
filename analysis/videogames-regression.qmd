@@ -125,6 +125,9 @@ The distribution of total reviews is highly right-skewed (@fig-review-distributi
 
 Games supporting more languages tend to have higher median review counts (@fig-language-reviews). This suggests a positive association between language availability and review volume. However, this relationship is descriptive and does not establish causality.
 
+The language-count groups in @fig-language-reviews are 0, 1, 2–3, 4–10, and 11 or more supported languages. These intervals distinguish games with no or limited language support from those with broader international accessibility. The final group also aligns with the model's decision to cap the language-count feature at 10. The visualization retains the original language counts rather than applying this cap, allowing readers to examine games that support more than 10 languages separately. Because the intervals have unequal widths, the figure should be interpreted as a comparison of group medians rather than a continuous dose-response relationship. The sample sizes shown above the bars help readers assess how many games contribute to each group.
+
+
 ## Model performance
 
 After cross-validation, we fit the linear regression on the full training set and scored it once on the test set.
