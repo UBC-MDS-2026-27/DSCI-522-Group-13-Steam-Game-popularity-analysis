@@ -7,3 +7,21 @@
 
 -   **TA, Milestone 1 (T1, 4.3):** `CODE_OF_CONDUCT.md` had spelling and grammar errors, the references weren't cited clearly, and behaviours were written as bold text at the start of paragraphs.
     Fixed the wording, added an Attribution section with links to the references, and replaced the bold paragraph openings with real section headers and bulleted lists in `CODE_OF_CONDUCT.md`. Also updated the reporting email address to avoid any misunderstanding caused by a typo. ([#156](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-13-Steam-Game-popularity-analysis/pull/156))
+
+-   **Peer review, @afrah15 (issue #13, encoding and scaling):** the report didn't say how genres and categories are encoded or which features are scaled.
+    The Features section now says genres and categories are multi-hot binary indicators and that price, supported languages and release day are standardized with `StandardScaler`, fit on the training data only, in `analysis/videogames-regression.qmd`. (PR_LINK)
+
+-   **Peer review, @afrah15 (issue #13, feature availability):** it wasn't clear whether each feature would be known when a prediction is made.
+    Added a paragraph to the Features section saying which features can change after release and that the data reflects store pages when collected, not launch day, in `analysis/videogames-regression.qmd`. (PR_LINK)
+
+-   **TA, Milestone 1 (T7, 5.3):** the Features section called Steam Trading Cards "a consequence of popularity rather than a cause", which reads as a causal claim.
+    Reworded it to say the feature is set after a game becomes popular and would leak the outcome, and stated that we make no causal claims about any feature, in `analysis/videogames-regression.qmd`. (PR_LINK)
+
+-   **Peer review, @afrah15 (issue #13, encoding and scaling):** the report didn't say how genres and categories are encoded or which features are scaled.
+    The Features section now says genres and categories are multi-hot binary indicators and that price, supported languages and release day are standardized with `StandardScaler`, fit on the training data only, in `analysis/videogames-regression.qmd`. (PR_LINK)
+
+-   **Peer review, @afrah15 (issue #13, feature availability):** it wasn't clear whether each feature would be known when a prediction is made.
+    Added a paragraph to the Features section saying which features can change after release and that the data reflects store pages when collected, not launch day, in `analysis/videogames-regression.qmd`. (PR_LINK)
+
+-   **TA, Milestone 1 (T7, 5.3):** the Features section called Steam Trading Cards "a consequence of popularity rather than a cause", which reads as a causal claim.
+    Reworded it to say the feature is set after a game becomes popular and would leak the outcome, and stated that we make no causal claims about any feature, in `analysis/videogames-regression.qmd`. (PR_LINK)
