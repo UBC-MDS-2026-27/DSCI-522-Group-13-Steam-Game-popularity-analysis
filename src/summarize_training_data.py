@@ -36,10 +36,7 @@ def summarize_training_data(train: pd.DataFrame) -> pd.DataFrame:
     if any(col not in train.columns for col in required):
         raise ValueError("Missing required columns")
 
-    if any(
-        not pd.api.types.is_numeric_dtype(train[col])
-        for col in required
-    ):
+    if any(not pd.api.types.is_numeric_dtype(train[col]) for col in required):
         raise ValueError("Required columns must be numeric")
 
     summary = train[required].describe().T

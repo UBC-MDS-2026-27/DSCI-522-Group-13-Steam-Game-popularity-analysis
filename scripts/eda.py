@@ -3,12 +3,17 @@
 Usage: uv run python scripts/eda.py --train-file data/processed/steam_games_train.csv --results-dir results
 """
 
+import sys
 from pathlib import Path
 
 import click
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from src.summarize_training_data import summarize_training_data
 
 
 @click.command()
@@ -33,29 +38,8 @@ def main(train_file, results_dir):
     train = pd.read_csv(train_file)
 
     # 1. Summary statistics
-    summary = train[["price", "n_languages", "total_reviews"]].describe().T
-
-    summary = summary.rename(
-        index={
-            "price": "Price (USD)",
-            "n_languages": "Supported languages (count)",
-            "total_reviews": "Total reviews (count)",
-        },
-        columns={
-            "count": "N",
-            "mean": "Mean",
-            "std": "SD",
-            "min": "Min",
-            "25%": "Q1",
-            "50%": "Median",
-            "75%": "Q3",
-            "max": "Max",
-        },
-    )
-
-    summary["N"] = summary["N"].astype(int)
-    summary.index.name = "Variable"
-    summary.round(2).to_csv(results_dir / "training_summary.csv")
+    summary = summarize_training_data(train)
+    summary.to_csv(results_dir / "training_summary.csv")
 
     # 2. Distribution of total reviews
     fig, ax = plt.subplots(figsize=(8, 5))

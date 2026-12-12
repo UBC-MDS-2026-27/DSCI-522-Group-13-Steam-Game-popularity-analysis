@@ -5,11 +5,13 @@ from src.summarize_training_data import summarize_training_data
 
 
 def test_summary_normal_statistics():
-    train = pd.DataFrame({
-        "price": [0, 10, 20],
-        "n_languages": [1, 2, 3],
-        "total_reviews": [0, 5, 10],
-    })
+    train = pd.DataFrame(
+        {
+            "price": [0, 10, 20],
+            "n_languages": [1, 2, 3],
+            "total_reviews": [0, 5, 10],
+        }
+    )
 
     result = summarize_training_data(train)
 
@@ -19,11 +21,13 @@ def test_summary_normal_statistics():
 
 
 def test_summary_normal_counts():
-    train = pd.DataFrame({
-        "price": [2, 4],
-        "n_languages": [1, 1],
-        "total_reviews": [2, 8],
-    })
+    train = pd.DataFrame(
+        {
+            "price": [2, 4],
+            "n_languages": [1, 1],
+            "total_reviews": [2, 8],
+        }
+    )
 
     result = summarize_training_data(train)
 
@@ -33,11 +37,13 @@ def test_summary_normal_counts():
 
 
 def test_summary_edge_single_row():
-    train = pd.DataFrame({
-        "price": [0],
-        "n_languages": [0],
-        "total_reviews": [0],
-    })
+    train = pd.DataFrame(
+        {
+            "price": [0],
+            "n_languages": [0],
+            "total_reviews": [0],
+        }
+    )
 
     result = summarize_training_data(train)
 
@@ -54,9 +60,7 @@ def test_summary_error_missing_columns():
 
 
 def test_summary_error_empty_data():
-    train = pd.DataFrame(
-        columns=["price", "n_languages", "total_reviews"]
-    )
+    train = pd.DataFrame(columns=["price", "n_languages", "total_reviews"])
 
     with pytest.raises(ValueError):
         summarize_training_data(train)

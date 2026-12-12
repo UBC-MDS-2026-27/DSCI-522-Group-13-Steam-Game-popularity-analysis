@@ -43,7 +43,7 @@ $(PROCESSED)/steam_games_train.csv $(PROCESSED)/steam_games_test.csv &: \
 # Exploratory analysis on the training set: one table and two figures.
 $(RESULTS)/training_summary.csv $(RESULTS)/review_distribution.png \
 $(RESULTS)/language_reviews.png &: \
-		$(PROCESSED)/steam_games_train.csv scripts/eda.py
+		$(PROCESSED)/steam_games_train.csv scripts/eda.py src/summarize_training_data.py
 	uv run python scripts/eda.py --train-file $(PROCESSED)/steam_games_train.csv \
 		--results-dir $(RESULTS)
 
