@@ -81,11 +81,21 @@ The game ID and name are identifiers and are not used as features.
 
 We fit a linear regression, with the preprocessing and model combined in one pipeline. We compare it to a baseline that always predicts the mean.
 
+We chose linear regression for three reasons:
+
+- It matches our question. We ask how much predictive information game characteristics hold, not how to build the most accurate model possible. If a simple model does better than the mean baseline, the features carry useful information.
+- It is easy to interpret. Each feature column gets one coefficient, which shows how the predicted log review count changes when that feature changes and the others stay the same.
+- It suits our target. We predict the log of total reviews plus one, which reduces the skew that would otherwise let a few very popular games dominate the fit, and a linear model works well on a target with less skew.
+
 Both models are scored with 5-fold cross-validation on the training set. Because preprocessing is inside the pipeline, it is re-fit on each fold, so the validation data never influences it.
 
 The cross-validation folds are shuffled with a fixed random seed (1234), so the results can be reproduced.
 
-Our main metric is Root Mean Square Error (RMSE) on the log scale, which measures relative error so that a few very popular games do not dominate. We also report Mean Absolute Error (MAE) and $R^2$.
+We report three metrics, all on the log scale:
+
+- Root Mean Square Error (RMSE) is our main metric. On the log scale an error is roughly a relative error: predicting twice too many reviews counts about the same for a game with 10 reviews as for one with 10,000. Squaring the errors before averaging makes large misses count more, which matters because we want to know when the model is badly wrong.
+- Mean Absolute Error (MAE) is the average size of an error. A few large misses affect it less than RMSE, so comparing the two shows whether the error is spread evenly or driven by a few games. It also has a simple meaning: $e^{\text{MAE}}$ is the factor a typical prediction is off by, which we use in the Results.
+- $R^2$ is the share of the variation in log reviews that the model explains. It has no units, so it directly answers how well the features predict review counts. The mean baseline scores about 0, so any $R^2$ above 0 shows what the features add.
 
 
 
