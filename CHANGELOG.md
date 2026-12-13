@@ -26,5 +26,4 @@
 
 - **Peer review, @JASGorospe (P9, Figure 3):** the text below Figure 3 spent too long defending the choice of visualization.
 
-  Removed the justification of the grouped panel and kept the interpretation of panel B, in `analysis/videogames-regression.qmd`. ([#PR](link))
-  
+  Removed the justification of the grouped panel and kept the interpretation of panel B, in `analysis/videogames-regression.qmd`. ([#169](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-13-Steam-Game-popularity-analysis/pull/169))
