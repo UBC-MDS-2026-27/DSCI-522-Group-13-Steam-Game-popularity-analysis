@@ -153,3 +153,7 @@ Valve. (n.d.). User reviews. *Steamworks Documentation*. [https://partner.steamg
 The code in this repository is licensed under the MIT License. The analysis report is licensed under the Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License (CC BY-NC-ND 4.0). The dataset remains subject to its original source license.
 
 For more information, see [LICENSE.md](LICENSE.md).
+
+## Generative AI Usage Statement
+
+Generative AI tools, including ChatGPT, were used to assist with code debugging, documentation, and improving the clarity of written explanations throughout this project. All AI-assisted content was reviewed and verified by the team. The team takes full responsibility for the accuracy, reproducibility, and integrity of the final work.

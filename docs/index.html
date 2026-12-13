@@ -2430,7 +2430,7 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="data">Data</h2>
 <p>The Steam Games Dataset <span class="citation" data-cites="fronkongames">(<a href="#ref-fronkongames" role="doc-biblioref">FronkonGames, n.d.</a>)</span> is downloaded from Hugging Face and checked for the expected columns and valid values before use.</p>
 <p>The data is then cleaned, validated, and split. We retain games released between 2018 and 2022 and remove observations with missing review counts, duplicate game identifiers, or unparseable release dates.</p>
-<p>The cleaned dataset contains 46,859 games. They are split into a training set (80%) and a test set (20%) using seed 1234. Only the training dataset is used for exploratory data analysis and model development.</p>
+<p>The cleaned dataset contains 46,859 games. They are split into a training set (80%) and a test set (20%). Only the training dataset is used for exploratory data analysis and model development.</p>
 </section>
 <section id="target-variable" class="level2">
 <h2 class="anchored" data-anchor-id="target-variable">Target variable</h2>
@@ -2459,7 +2459,7 @@ window.Quarto = {
 <li>It suits our target. We predict the log of total reviews plus one, which reduces the skew that would otherwise let a few very popular games dominate the fit, and a linear model works well on a target with less skew.</li>
 </ul>
 <p>Both models are scored with 5-fold cross-validation on the training set. Because preprocessing is inside the pipeline, it is re-fit on each fold, so the validation data never influences it.</p>
-<p>The cross-validation folds are shuffled with a fixed random seed (1234), so the results can be reproduced.</p>
+<p>The cross-validation folds are shuffled with a fixed random seed, so the results can be reproduced.</p>
 <p>We report three metrics, all on the log scale:</p>
 <ul>
 <li>Root Mean Square Error (RMSE) is our main metric. On the log scale an error is roughly a relative error: predicting twice too many reviews counts about the same for a game with 10 reviews as for one with 10,000. Squaring the errors before averaging makes large misses count more, which matters because we want to know when the model is badly wrong.</li>

@@ -20,10 +20,11 @@
 - **Peer review, @JASGorospe (P8, Figure 2):** The rationale behind the language-count intervals was unclear.
 
   Clarified the grouping rationale, the model's language-count cap of 10, unequal interval widths, and sample-size interpretation in `analysis/videogames-regression.qmd`. ([#163](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-13-Steam-Game-popularity-analysis/pull/163))
-- **Milestone 4, @howardzijiesong (issue #148):** The README needed to be updated to reflect the automated Makefile workflow and testing instructions.
-
-  Updated `README.md` to document `make all`, `make clean`, running pytest inside Docker, and publishing the generated report through GitHub Pages. ([#164](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-13-Steam-Game-popularity-analysis/pull/164))
 
 - **Peer review, @JASGorospe (P9, Figure 3):** the text below Figure 3 spent too long defending the choice of visualization.
 
   Removed the justification of the grouped panel and kept the interpretation of panel B, in `analysis/videogames-regression.qmd`. ([#169](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-13-Steam-Game-popularity-analysis/pull/169))
+
+- **Peer review, @JASGorospe (P7, seed in Methods):** the Methods section stated the random seed value, which is already set as a default in the code.
+
+  Removed the seed value from the data split and cross-validation descriptions in `analysis/videogames-regression.qmd`. ([#168](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-13-Steam-Game-popularity-analysis/pull/168))

@@ -60,7 +60,7 @@ The Steam Games Dataset [@fronkongames] is downloaded from Hugging Face and chec
 
 The data is then cleaned, validated, and split. We retain games released between 2018 and 2022 and remove observations with missing review counts, duplicate game identifiers, or unparseable release dates.
 
-The cleaned dataset contains `{python} f"{n_games:,}"` games. They are split into a training set (`{python} f"{train_share:.0%}"`) and a test set (`{python} f"{1 - train_share:.0%}"`) using seed 1234. Only the training dataset is used for exploratory data analysis and model development.
+The cleaned dataset contains `{python} f"{n_games:,}"` games. They are split into a training set (`{python} f"{train_share:.0%}"`) and a test set (`{python} f"{1 - train_share:.0%}"`). Only the training dataset is used for exploratory data analysis and model development.
 
 ## Target variable
 
@@ -93,7 +93,7 @@ We chose linear regression for three reasons:
 
 Both models are scored with 5-fold cross-validation on the training set. Because preprocessing is inside the pipeline, it is re-fit on each fold, so the validation data never influences it.
 
-The cross-validation folds are shuffled with a fixed random seed (1234), so the results can be reproduced.
+The cross-validation folds are shuffled with a fixed random seed, so the results can be reproduced.
 
 We report three metrics, all on the log scale:
 
