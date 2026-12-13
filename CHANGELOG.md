@@ -17,6 +17,9 @@
 -   **TA, Milestone 1 (T7, 5.3):** the Features section called Steam Trading Cards "a consequence of popularity rather than a cause", which reads as a causal claim.
     Reworded it to say the feature is set after a game becomes popular and would leak the outcome, and stated that we make no causal claims about any feature, in `analysis/videogames-regression.qmd`. ([#166](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-13-Steam-Game-popularity-analysis/pull/166))
 
+- **Peer review, @JASGorospe (P8, Figure 2):** The rationale behind the language-count intervals was unclear.
+
+  Clarified the grouping rationale, the model's language-count cap of 10, unequal interval widths, and sample-size interpretation in `analysis/videogames-regression.qmd`. ([#163](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-13-Steam-Game-popularity-analysis/pull/163))
 - **Milestone 4, @howardzijiesong (issue #148):** The README needed to be updated to reflect the automated Makefile workflow and testing instructions.
 
   Updated `README.md` to document `make all`, `make clean`, running pytest inside Docker, and publishing the generated report through GitHub Pages. ([#164](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-13-Steam-Game-popularity-analysis/pull/164))
